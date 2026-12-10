@@ -105,28 +105,39 @@
             </div>
 
             <!-- 리포트 텍스트 복붙 자동 키워드 스캐너 (접이식) -->
-            <details class="rounded-xl border border-indigo-200 bg-indigo-50/70 group overflow-hidden">
+            <details open class="rounded-xl border border-indigo-200 bg-indigo-50/70 group overflow-hidden">
                 <summary class="p-3.5 text-sm font-extrabold text-indigo-950 cursor-pointer list-none flex items-center justify-between">
-                    <span>🔍 리포트 핵심 키워드 자동 추출기 (복붙 스캔)</span>
+                    <span>🔍 네이버 증권사 리포트 실시간 불러오기</span>
                     <span class="text-indigo-600 text-xs font-bold group-open:rotate-180 transition-transform">▼</span>
                 </summary>
-                <div class="px-3.5 pb-4 pt-2 border-t border-indigo-200 space-y-3 bg-white">
+                <div class="px-3.5 pb-4 pt-2.5 border-t border-indigo-200 space-y-3 bg-white">
+                    <!-- 원클릭 실시간 크롤링 버튼 -->
+                    <button type="button" onclick="fetchLiveReports()" id="fetchReportBtn" class="w-full py-3 rounded-xl bg-indigo-600 active:bg-indigo-700 text-white text-sm font-extrabold shadow-xs transition flex items-center justify-center gap-2">
+                        <span>📡 오늘 리포트 자동 불러오기 & 키워드 분석</span>
+                    </button>
                     <p class="text-xs font-medium text-slate-600 leading-relaxed">
-                        네이버 증권 리포트 화면에서 글자를 길게 눌러 <b class="text-slate-900">전체 선택 → 복사</b> 후 아래에 붙여넣으세요.<br>
-                        (<span class="text-indigo-700 font-bold">신규, 반등, 턴어라운드, 상향, 사상 최대, 수주, 흑자전환</span> 키워드 자동 탐지)
+                        버튼을 누르면 네이버 증권 리포트 최신 목록을 직접 읽어와 <b class="text-indigo-700">신규·반등·턴어라운드·상향·수주</b> 종목만 골라냅니다.
                     </p>
-                    <textarea id="reportPasteInput" rows="3" placeholder="여기에 네이버 리포트 목록 텍스트를 붙여넣으세요...&#10;예: 비에이치 반등 타이밍 신한투자증권 26.12.09"
-                        class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-                    <div class="flex gap-2">
-                        <button type="button" onclick="scanReportKeywords()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 active:bg-indigo-700 text-white text-sm font-extrabold shadow-2xs transition">
-                            ⚡ 핵심 종목 자동 추출하기
-                        </button>
-                        <button type="button" onclick="clearReportScanner()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-slate-700 text-xs font-bold">
-                            지우기
-                        </button>
-                    </div>
+
                     <!-- 추출 결과 영역 -->
                     <div id="reportScanResults" class="space-y-2"></div>
+
+                    <!-- 만약 네트워크 차단 시 사용할 수동 복붙 예비창 -->
+                    <details class="pt-1 border-t border-slate-100">
+                        <summary class="text-xs font-bold text-slate-500 cursor-pointer py-1">📋 자동 불러오기가 안 될 때 (수동 붙여넣기)</summary>
+                        <div class="pt-2 space-y-2">
+                            <textarea id="reportPasteInput" rows="3" placeholder="여기에 네이버 리포트 목록 텍스트를 붙여넣으세요..."
+                                class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="scanReportKeywords()" class="flex-1 py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold">
+                                    텍스트로 추출하기
+                                </button>
+                                <button type="button" onclick="clearReportScanner()" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-100 text-slate-700 text-xs font-bold">
+                                    지우기
+                                </button>
+                            </div>
+                        </div>
+                    </details>
                 </div>
             </details>
         </section>
@@ -366,6 +377,151 @@
                 worldBox.classList.add('hidden');
             }
             box.classList.toggle('hidden');
+        }
+
+        // 네이버 증권 리포트 실시간 가져오기 (CORS 프록시 + EUC-KR 디코딩)
+        async function fetchLiveReports() {
+            const btn = document.getElementById('fetchReportBtn');
+            const resultContainer = document.getElementById('reportScanResults');
+            const targetUrl = 'https://finance.naver.com/research/company_list.naver';
+
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳ 네이버 증권 리포트 읽어오는 중...</span>';
+            resultContainer.innerHTML = `
+                <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs font-bold text-indigo-800 text-center animate-pulse">
+                    실시간 리포트 목록을 불러와 키워드를 분석하고 있습니다...
+                </div>
+            `;
+
+            const proxies = [
+                `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+                `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+            ];
+
+            let htmlText = '';
+            for (const proxyUrl of proxies) {
+                try {
+                    const response = await fetch(proxyUrl);
+                    if (!response.ok) continue;
+                    const buffer = await response.arrayBuffer();
+                    // 네이버 금융 리포트는 EUC-KR 인코딩 사용
+                    const decoder = new TextDecoder('euc-kr');
+                    const decoded = decoder.decode(buffer);
+                    if (decoded && decoded.includes('table_1')) {
+                        htmlText = decoded;
+                        break;
+                    }
+                } catch (e) {
+                    // 다음 프록시 시도
+                }
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = '<span>📡 오늘 리포트 자동 불러오기 & 키워드 분석</span>';
+
+            if (!htmlText) {
+                resultContainer.innerHTML = `
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800 leading-relaxed">
+                        ⚠️ 일시적으로 자동 연결이 지연되었습니다. 위의 '📑 리포트 열기'를 누르시거나 아래 '수동 붙여넣기'를 이용해 주세요.
+                    </div>
+                `;
+                return;
+            }
+
+            try {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(htmlText, 'text/html');
+                const rows = doc.querySelectorAll('table.type_1 tr');
+                const allReports = [];
+
+                rows.forEach(tr => {
+                    const tds = tr.querySelectorAll('td');
+                    if (tds.length >= 5) {
+                        const stockName = tds[0].textContent.trim();
+                        const titleEl = tds[1].querySelector('a');
+                        const title = titleEl ? titleEl.textContent.trim() : tds[1].textContent.trim();
+                        const href = titleEl ? titleEl.getAttribute('href') : '';
+                        const broker = tds[2].textContent.trim();
+                        const date = tds[4].textContent.trim();
+
+                        if (stockName && title) {
+                            const foundKeywords = REPORT_KEYWORDS.filter(kw => title.includes(kw));
+                            allReports.push({
+                                stock: stockName,
+                                title: title,
+                                link: href ? `https://finance.naver.com/research/${href}` : targetUrl,
+                                broker: broker,
+                                date: date,
+                                keywords: foundKeywords
+                            });
+                        }
+                    }
+                });
+
+                const keywordMatches = allReports.filter(r => r.keywords.length > 0);
+                const latestTop5 = allReports.slice(0, 6);
+
+                let htmlOut = '';
+
+                if (keywordMatches.length > 0) {
+                    htmlOut += `<div class="text-xs font-extrabold text-indigo-800 pt-1">🎯 핵심 키워드 포착 (${keywordMatches.length}건)</div>`;
+                    htmlOut += keywordMatches.map(m => `
+                        <div class="p-3 rounded-xl bg-indigo-50/80 border border-indigo-300 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-sm font-extrabold text-slate-950">${escapeHtml(m.stock)}</span>
+                                    ${m.keywords.map(k => `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-indigo-600 text-white">${escapeHtml(k)}</span>`).join('')}
+                                    <span class="text-[11px] font-semibold text-slate-500">${escapeHtml(m.broker)} · ${escapeHtml(m.date)}</span>
+                                </div>
+                                <button type="button" onclick="addFromReport('${escapeHtml(m.stock)}', '${escapeHtml(m.keywords[0])}')"
+                                    class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-blue-600 active:bg-blue-700 text-white shrink-0">
+                                    + 담기
+                                </button>
+                            </div>
+                            <a href="${m.link}" target="_blank" rel="noopener noreferrer" class="block text-xs font-bold text-slate-800 underline leading-snug">
+                                ${escapeHtml(m.title)} ↗
+                            </a>
+                        </div>
+                    `).join('');
+                } else {
+                    htmlOut += `
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">
+                            오늘 첫 페이지에는 강조 키워드('신규', '반등' 등) 리포트가 없어 최신 리포트를 표시합니다.
+                        </div>
+                    `;
+                }
+
+                // 최신 리포트 전체 요약도 함께 표시
+                if (latestTop5.length > 0) {
+                    htmlOut += `<div class="text-xs font-extrabold text-slate-700 pt-2">📰 방금 올라온 최신 리포트 (${latestTop5.length}건)</div>`;
+                    htmlOut += latestTop5.map(m => `
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-extrabold text-slate-950">${escapeHtml(m.stock)}</span>
+                                    <span class="text-[11px] text-slate-500">${escapeHtml(m.broker)} (${escapeHtml(m.date)})</span>
+                                </div>
+                                <a href="${m.link}" target="_blank" rel="noopener noreferrer" class="block text-xs text-slate-700 truncate mt-0.5 underline">
+                                    ${escapeHtml(m.title)}
+                                </a>
+                            </div>
+                            <button type="button" onclick="addFromReport('${escapeHtml(m.stock)}', '최신리포트')"
+                                class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-800 active:bg-blue-50 shrink-0">
+                                + 담기
+                            </button>
+                        </div>
+                    `).join('');
+                }
+
+                resultContainer.innerHTML = htmlOut;
+                showToast(`최신 리포트 ${allReports.length}건을 불러왔습니다!`);
+            } catch (err) {
+                resultContainer.innerHTML = `
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800">
+                        리포트 파싱 중 오류가 발생했습니다. 수동 붙여넣기를 이용해 주세요.
+                    </div>
+                `;
+            }
         }
 
         function scanReportKeywords() {
