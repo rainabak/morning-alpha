@@ -315,6 +315,11 @@
                 <div id="recordedDatesContainer" class="pt-1">
                     <!-- JS 렌더링 -->
                 </div>
+
+                <!-- 날짜별 저장된 해외증시·리포트 분석 스냅샷 복기 박스 -->
+                <div id="savedAnalysisLogContainer" class="pt-2">
+                    <!-- JS 렌더링 -->
+                </div>
             </div>
         </section>
 
@@ -392,6 +397,7 @@
         const STORAGE_KEY_CHECKS = 'morning_alpha_simple_checks_v1';
         const STORAGE_KEY_PICKS = 'morning_alpha_simple_picks_v1';
         const STORAGE_KEY_MEMOS = 'morning_alpha_daily_memos_v1';
+        const STORAGE_KEY_SCANS = 'morning_alpha_daily_scans_v1';
 
         const ROUTINE_STEPS = [
             {
@@ -503,6 +509,7 @@
             syncDatePickerUI();
             renderPicks();
             renderDailyMemo();
+            renderSavedAnalysisLogs();
         }
 
         function shiftSelectedDate(deltaDays) {
@@ -517,6 +524,7 @@
             syncDatePickerUI();
             renderPicks();
             renderDailyMemo();
+            renderSavedAnalysisLogs();
         }
 
         function goToToday() {
@@ -524,6 +532,7 @@
             syncDatePickerUI();
             renderPicks();
             renderDailyMemo();
+            renderSavedAnalysisLogs();
             showToast('오늘 날짜로 돌아왔습니다.');
         }
 
@@ -532,7 +541,140 @@
             syncDatePickerUI();
             renderPicks();
             renderDailyMemo();
+            renderSavedAnalysisLogs();
             showToast(`${formatStrToReadable(yyyymmdd)} 기록을 불러왔습니다.`);
+        }
+
+        // 날짜별 해외·리포트 붙여넣기 원문 및 추출 결과 저장/조회
+        function getSavedScans() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_SCANS);
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveDailyScanLog(type, rawText, items) {
+            const targetDate = activeDateStr || getTodayStr();
+            const scans = getSavedScans();
+            if (!scans[targetDate]) scans[targetDate] = {};
+            scans[targetDate][type] = {
+                updatedAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
+                rawText: rawText,
+                items: items
+            };
+            localStorage.setItem(STORAGE_KEY_SCANS, JSON.stringify(scans));
+            renderRecordedDateChips();
+            renderSavedAnalysisLogs();
+        }
+
+        function isStockAlreadyPicked(stockNames) {
+            const targetDate = activeDateStr || getTodayStr();
+            const dayPicks = getPicks().filter(p => p.date === targetDate);
+            return stockNames.every(name => dayPicks.some(p => p.name === name));
+        }
+
+        function renderSavedAnalysisLogs() {
+            const container = document.getElementById('savedAnalysisLogContainer');
+            if (!container) return;
+
+            const targetDate = activeDateStr || getTodayStr();
+            const dayScan = getSavedScans()[targetDate];
+            const dayPicks = getPicks().filter(p => p.date === targetDate);
+
+            // 현재 날짜에 저장된 스캔이 있으면 입력창에도 복원 (단, 사용자가 방금 입력 중이 아닐 때)
+            const nasdaqInput = document.getElementById('nasdaqPasteInput');
+            const reportInput = document.getElementById('reportPasteInput');
+            if (nasdaqInput && document.activeElement !== nasdaqInput) {
+                nasdaqInput.value = dayScan?.us?.rawText || '';
+            }
+            if (reportInput && document.activeElement !== reportInput) {
+                reportInput.value = dayScan?.report?.rawText || '';
+            }
+
+            if (!dayScan || (!dayScan.us && !dayScan.report)) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = `<div class="space-y-2">`;
+
+            if (dayScan.us) {
+                const usItems = dayScan.us.items || [];
+                html += `
+                    <details class="rounded-xl border border-amber-200 bg-amber-50/50 overflow-hidden">
+                        <summary class="p-3 text-xs font-extrabold text-amber-950 cursor-pointer flex items-center justify-between">
+                            <span>🌎 이날의 해외증시 분석 기록 (${usItems.length}종목 포착 · ${dayScan.us.updatedAt})</span>
+                            <span class="text-amber-700">▼</span>
+                        </summary>
+                        <div class="p-3 pt-2 border-t border-amber-200 bg-white space-y-2 text-xs">
+                            ${usItems.length > 0 ? usItems.map(item => {
+                                const krList = item.kr || [];
+                                const pickedNames = krList.filter(k => dayPicks.some(p => p.name === k));
+                                const isPicked = pickedNames.length > 0;
+                                return `
+                                    <div class="p-2 rounded-lg border ${isPicked ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50 border-slate-200'} flex items-center justify-between gap-2">
+                                        <div>
+                                            <span class="font-extrabold text-slate-900">${escapeHtml(item.krName)} (${escapeHtml(item.ticker)})</span>
+                                            <span class="ml-1 font-bold text-rose-700">${escapeHtml(item.pctLabel || '')}</span>
+                                            ${krList.length > 0 ? `<div class="text-[11px] text-slate-600 mt-0.5">짝꿍: ${krList.join(', ')}</div>` : ''}
+                                        </div>
+                                        ${isPicked
+                                            ? `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-emerald-600 text-white shrink-0">✓ ${pickedNames.join(',')} 추가됨</span>`
+                                            : `<span class="text-[11px] font-semibold text-slate-400 shrink-0">미선택</span>`
+                                        }
+                                    </div>
+                                `;
+                            }).join('') : `<p class="text-slate-500">포착된 급등 종목 없음</p>`}
+                            <details class="pt-1">
+                                <summary class="text-[11px] font-bold text-slate-500 cursor-pointer">📄 붙여넣은 해외증시 원문 전체 보기</summary>
+                                <pre class="mt-1.5 p-2 rounded bg-slate-100 text-[10px] text-slate-700 whitespace-pre-wrap max-h-40 overflow-y-auto">${escapeHtml(dayScan.us.rawText)}</pre>
+                            </details>
+                        </div>
+                    </details>
+                `;
+            }
+
+            if (dayScan.report) {
+                const repItems = dayScan.report.items || [];
+                html += `
+                    <details class="rounded-xl border border-indigo-200 bg-indigo-50/50 overflow-hidden">
+                        <summary class="p-3 text-xs font-extrabold text-indigo-950 cursor-pointer flex items-center justify-between">
+                            <span>📑 이날의 리포트 분석 기록 (${repItems.length}종목 포착 · ${dayScan.report.updatedAt})</span>
+                            <span class="text-indigo-700">▼</span>
+                        </summary>
+                        <div class="p-3 pt-2 border-t border-indigo-200 bg-white space-y-2 text-xs">
+                            ${repItems.map(item => {
+                                const isPicked = dayPicks.some(p => p.name === item.stock);
+                                return `
+                                    <div class="p-2 rounded-lg border ${isPicked ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50 border-slate-200'} flex items-start justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                <span class="font-extrabold text-slate-900">${escapeHtml(item.stock)}</span>
+                                                ${(item.keywords || []).map(k => `<span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800">${escapeHtml(k)}</span>`).join('')}
+                                            </div>
+                                            <p class="text-[11px] text-slate-700 mt-0.5 leading-snug">${escapeHtml(item.title)}</p>
+                                            <p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(item.broker || '')} ${escapeHtml(item.reportDate || '')}</p>
+                                        </div>
+                                        ${isPicked
+                                            ? `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-emerald-600 text-white shrink-0">✓ 추가됨</span>`
+                                            : `<span class="text-[11px] font-semibold text-slate-400 shrink-0">미선택</span>`
+                                        }
+                                    </div>
+                                `;
+                            }).join('')}
+                            <details class="pt-1">
+                                <summary class="text-[11px] font-bold text-slate-500 cursor-pointer">📄 붙여넣은 리포트 원문 전체 보기</summary>
+                                <pre class="mt-1.5 p-2 rounded bg-slate-100 text-[10px] text-slate-700 whitespace-pre-wrap max-h-40 overflow-y-auto">${escapeHtml(dayScan.report.rawText)}</pre>
+                            </details>
+                        </div>
+                    </details>
+                `;
+            }
+
+            html += `</div>`;
+            container.innerHTML = html;
         }
 
         function updateDateTime() {
@@ -698,6 +840,7 @@
             if (topMovers.length > 0) {
                 htmlOut += topMovers.map(s => {
                     const hasKr = s.pairInfo !== null;
+                    const alreadyAdded = hasKr ? isStockAlreadyPicked(s.pairInfo.kr) : false;
                     const regBadge = (s.regularPct !== null && s.regularPct > 0)
                         ? `<span class="text-xs font-extrabold px-2 py-0.5 rounded bg-rose-600 text-white">정규장 +${s.regularPct.toFixed(2)}%</span>`
                         : '';
@@ -725,9 +868,9 @@
                                     ` : ''}
                                 </div>
                                 ${hasKr ? `
-                                    <button type="button" onclick="quickAddPair('🇺🇸 ${escapeHtml(s.krName)}(${bestPctText}) ➔ ${escapeHtml(s.pairInfo.label)}', ${JSON.stringify(s.pairInfo.kr).replace(/"/g, '&quot;')})"
-                                        class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-blue-600 active:bg-blue-700 text-white shrink-0">
-                                        + 한국짝꿍 담기
+                                    <button type="button" onclick="handleAddFromScanBtn(this, '🇺🇸 ${escapeHtml(s.krName)}(${bestPctText}) ➔ ${escapeHtml(s.pairInfo.label)}', ${JSON.stringify(s.pairInfo.kr).replace(/"/g, '&quot;')})"
+                                        class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg transition shrink-0 ${alreadyAdded ? 'bg-emerald-600 text-white' : 'bg-blue-600 active:bg-blue-700 text-white'}">
+                                        ${alreadyAdded ? '✓ 추가됨' : '+ 한국짝꿍 담기'}
                                     </button>
                                 ` : ''}
                             </div>
@@ -748,13 +891,33 @@
                 `;
             }
 
+            // 날짜별 해외증시 원문 및 추출 후보 저장
+            saveDailyScanLog('us', rawText, topMovers.map(s => ({
+                krName: s.krName,
+                ticker: s.ticker,
+                pctLabel: (s.regularPct !== null && s.regularPct >= 1.5)
+                    ? `정규장 +${s.regularPct.toFixed(1)}%`
+                    : `After +${(s.afterDiffPct || 0).toFixed(2)}%`,
+                kr: s.pairInfo ? s.pairInfo.kr : []
+            })));
+
             resultContainer.innerHTML = htmlOut;
-            showToast(`핵심 후보 ${topMovers.length}개로 압축했습니다!`);
+            showToast(`핵심 후보 ${topMovers.length}개 추출 및 자동 저장 완료!`);
         }
 
         function clearNasdaqScanner() {
             document.getElementById('nasdaqPasteInput').value = '';
             document.getElementById('nasdaqScanResults').innerHTML = '';
+        }
+
+        // 스캔 결과 카드에서 담기 버튼 클릭 시 즉시 '✓ 추가됨' 상태 표시
+        function handleAddFromScanBtn(btnEl, reasonLabel, stockNames) {
+            quickAddPair(reasonLabel, stockNames);
+            if (btnEl) {
+                btnEl.textContent = '✓ 추가됨';
+                btnEl.classList.remove('bg-blue-600', 'active:bg-blue-700');
+                btnEl.classList.add('bg-emerald-600');
+            }
         }
 
         // 네이버 증권 & 한경컨센서스 리포트 실시간 가져오기 (4중 우회 연결)
@@ -1094,25 +1257,32 @@
                     <span>${headerTitle}</span>
                     <span>총 ${parsedBlocks.length}종목 분석</span>
                 </div>
-                ${displayList.map(m => `
-                    <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-sm font-extrabold text-slate-950">${escapeHtml(m.stock)}</span>
-                                ${m.targetPrice ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">목표 ${escapeHtml(m.targetPrice)}</span>` : ''}
-                                ${m.keywords.map(k => `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-indigo-600 text-white">${escapeHtml(k)}</span>`).join('')}
+                ${displayList.map(m => {
+                    const alreadyAdded = isStockAlreadyPicked([m.stock]);
+                    return `
+                        <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-sm font-extrabold text-slate-950">${escapeHtml(m.stock)}</span>
+                                    ${m.targetPrice ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">목표 ${escapeHtml(m.targetPrice)}</span>` : ''}
+                                    ${m.keywords.map(k => `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-indigo-600 text-white">${escapeHtml(k)}</span>`).join('')}
+                                </div>
+                                <button type="button" onclick="handleAddFromScanBtn(this, '📑 리포트(${escapeHtml(m.keywords[0] || '리포트')})', ['${escapeHtml(m.stock)}'])"
+                                    class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg transition shrink-0 ${alreadyAdded ? 'bg-emerald-600 text-white' : 'bg-blue-600 active:bg-blue-700 text-white'}">
+                                    ${alreadyAdded ? '✓ 추가됨' : '+ 종목 담기'}
+                                </button>
                             </div>
-                            <button type="button" onclick="addFromReport('${escapeHtml(m.stock)}', '${escapeHtml(m.keywords[0] || '리포트')}')"
-                                class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-blue-600 active:bg-blue-700 text-white shrink-0">
-                                + 종목 담기
-                            </button>
+                            <p class="text-xs font-bold text-slate-800 leading-snug">${escapeHtml(m.title)}</p>
+                            ${(m.broker || m.reportDate) ? `<p class="text-[11px] font-semibold text-slate-500">${escapeHtml(m.broker)} · ${escapeHtml(m.reportDate)}</p>` : ''}
                         </div>
-                        <p class="text-xs font-bold text-slate-800 leading-snug">${escapeHtml(m.title)}</p>
-                        ${(m.broker || m.reportDate) ? `<p class="text-[11px] font-semibold text-slate-500">${escapeHtml(m.broker)} · ${escapeHtml(m.reportDate)}</p>` : ''}
-                    </div>
-                `).join('')}
+                    `;
+                }).join('')}
             `;
-            showToast(`${displayList.length}개의 종목 리포트를 정확히 뽑아냈습니다!`);
+
+            // 날짜별 리포트 원문 및 추출 후보 자동 저장
+            saveDailyScanLog('report', rawText, displayList);
+
+            showToast(`${displayList.length}개 리포트 추출 및 날짜별 자동 저장 완료!`);
         }
 
         function addFromReport(stockName, keyword) {
@@ -1246,6 +1416,7 @@
             });
 
             savePicks(picks);
+            renderSavedAnalysisLogs();
             if (addedCount > 0) {
                 showToast(`${stockNames.join(', ')} 추가 완료!`);
             } else {
@@ -1269,105 +1440,15 @@
             });
 
             savePicks(picks);
+            renderSavedAnalysisLogs();
             input.value = '';
             showToast(`'${name}' 종목이 추가되었습니다.`);
         });
-
-        function updatePickResult(id, resultType) {
-            const picks = getPicks();
-            const target = picks.find(p => p.id === id);
-            if (target) {
-                target.result = (target.result === resultType) ? 'pending' : resultType;
-                savePicks(picks);
-                showToast('결과가 기록되었습니다!');
-            }
-        }
-
-        function updatePreRate(id, rawVal) {
-            const picks = getPicks();
-            const target = picks.find(p => p.id === id);
-            if (target) {
-                target.preRate = rawVal === '' ? '' : parseFloat(rawVal);
-                localStorage.setItem(STORAGE_KEY_PICKS, JSON.stringify(picks));
-                const badgeEl = document.getElementById(`preBadge_${id}`);
-                if (badgeEl) {
-                    badgeEl.innerHTML = getPreRateBadge(target.preRate, target.marketType || 'NXT');
-                }
-            }
-        }
-
-        function toggleMarketType(id) {
-            const picks = getPicks();
-            const target = picks.find(p => p.id === id);
-            if (target) {
-                target.marketType = (target.marketType === 'KRX') ? 'NXT' : 'KRX';
-                savePicks(picks);
-            }
-        }
-
-        function loadSamplePreCheck() {
-            const picks = getPicks();
-            const targetDate = activeDateStr || getTodayStr();
-            const samples = [
-                { name: '삼성전자', reason: '💾 마이크론 뜀', marketType: 'NXT', preRate: 4.5 },
-                { name: '이수페타시스', reason: '🟣 브로드컴 뜀', marketType: 'NXT', preRate: 6.8 },
-                { name: '한국피아이엠', reason: '📑 리포트(신규)', marketType: 'KRX', preRate: 3.4 }
-            ];
-
-            samples.forEach((s, idx) => {
-                const existing = picks.find(p => p.date === targetDate && p.name === s.name);
-                if (existing) {
-                    existing.preRate = s.preRate;
-                    existing.marketType = s.marketType;
-                } else {
-                    picks.unshift({
-                        id: Date.now() + idx + 100,
-                        date: targetDate,
-                        name: s.name,
-                        reason: s.reason,
-                        marketType: s.marketType,
-                        preRate: s.preRate,
-                        result: 'pending'
-                    });
-                }
-            });
-
-            savePicks(picks);
-            showToast('NXT 프리마켓 & KRX 장전 실전 예시 3종목이 적용되었습니다!');
-        }
-
-        function getPreRateBadge(preRate, marketType = 'NXT') {
-            if (preRate === '' || preRate === undefined || preRate === null || isNaN(preRate)) {
-                return `<span class="text-xs font-bold text-slate-400">장전 등락률 % 입력 시 자동 판독</span>`;
-            }
-            if (marketType === 'NXT') {
-                if (preRate >= 2.5 && preRate <= 8.5) {
-                    return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800">🔥 NXT 수급안착 (본장 2차 슈팅 후보)</span>`;
-                }
-                if (preRate > 8.5) {
-                    return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-amber-100 text-amber-900">⚠️ NXT 갭과열 (눌림목 확인 필수)</span>`;
-                }
-                if (preRate > 0 && preRate < 2.5) {
-                    return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-slate-200 text-slate-800">🟡 NXT 탐색구간 (08:30 이후 수급체크)</span>`;
-                }
-                return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-rose-100 text-rose-800">💧 NXT 매도우위 (패스 권장)</span>`;
-            } else {
-                if (preRate >= 2 && preRate <= 6.5) {
-                    return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800">🟢 KRX 최적 출발 (+2~6.5%)</span>`;
-                }
-                if (preRate > 6.5) {
-                    return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-amber-100 text-amber-900">⚠️ KRX 시초과열 (추격 금지)</span>`;
-                }
-                if (preRate > 0 && preRate < 2) {
-                    return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-slate-200 text-slate-800">🟡 약보합 출발 (거래량 확인)</span>`;
-                }
-                return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-rose-100 text-rose-800">💧 수급 약함 (패스 권장)</span>`;
-            }
-        }
-
+// ... existing code ... -->
         function deletePick(id) {
             const picks = getPicks().filter(p => p.id !== id);
             savePicks(picks);
+            renderSavedAnalysisLogs();
             showToast('삭제되었습니다.');
         }
 
@@ -1545,9 +1626,11 @@
 
             const picks = getPicks();
             const memos = getMemos();
+            const scans = getSavedScans();
             const dateSet = new Set([
                 ...picks.map(p => p.date),
-                ...Object.keys(memos)
+                ...Object.keys(memos),
+                ...Object.keys(scans)
             ]);
             const sortedDates = Array.from(dateSet).filter(Boolean).sort((a, b) => b.localeCompare(a)).slice(0, 10);
 
@@ -1555,53 +1638,15 @@
                 container.innerHTML = '';
                 return;
             }
-
-            container.innerHTML = `
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-[11px] font-bold text-slate-500">📚 최근 기록:</span>
-                    ${sortedDates.map(d => {
-                        const isActive = d === activeDateStr;
-                        const dayPicks = picks.filter(p => p.date === d);
-                        const dayWins = dayPicks.filter(p => p.result === 'win').length;
-                        const badgeText = dayPicks.length > 0 ? ` (${dayWins}/${dayPicks.length})` : '';
-                        return `
-                            <button type="button" onclick="selectRecordedDate('${d}')"
-                                class="text-[11px] font-extrabold px-2 py-1 rounded-md border transition ${isActive ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-700 border-slate-300 active:bg-slate-100'}">
-                                ${formatStrToReadable(d)}${badgeText}
-                            </button>
-                        `;
-                    }).join('')}
-                </div>
-            `;
-        }
-
-        // ==========================================
-        // 6. 손절/목표가 계산기 & 유틸
-        // ==========================================
-        function calculateRiskReward() {
-            const entry = parseFloat(document.getElementById('calcEntryPrice').value);
-            const stopEl = document.getElementById('calcStopPriceResult');
-            const targetEl = document.getElementById('calcTargetPriceResult');
-
-            if (!entry || entry <= 0) {
-                stopEl.textContent = '- 원';
-                targetEl.textContent = '- 원';
-                return;
-            }
-            stopEl.textContent = `${Math.round(entry * 0.97).toLocaleString()} 원`;
-            targetEl.textContent = `${Math.round(entry * 1.06).toLocaleString()} 원`;
-        }
-
-        // ==========================================
-        // 6. 데이터 백업 & 복원 (GitHub Pages 환경용)
-        // ==========================================
+// ... existing code ... -->
         function exportBackupData() {
             const payload = {
-                version: 2,
+                version: 3,
                 exportedAt: new Date().toISOString(),
                 checks: getCheckState(),
                 picks: getPicks(),
-                memos: getMemos()
+                memos: getMemos(),
+                scans: getSavedScans()
             };
             const jsonStr = JSON.stringify(payload);
 
@@ -1638,9 +1683,13 @@
                 if (parsed.memos) {
                     localStorage.setItem(STORAGE_KEY_MEMOS, JSON.stringify(parsed.memos));
                 }
+                if (parsed.scans) {
+                    localStorage.setItem(STORAGE_KEY_SCANS, JSON.stringify(parsed.scans));
+                }
                 renderChecklist();
                 renderPicks();
                 renderDailyMemo();
+                renderSavedAnalysisLogs();
                 document.getElementById('restoreDataInput').value = '';
                 document.getElementById('restoreBox').classList.add('hidden');
                 showToast(`총 ${parsed.picks.length}건의 기록이 성공적으로 복원되었습니다!`);
@@ -1669,6 +1718,7 @@
             renderChecklist();
             renderPicks();
             renderDailyMemo();
+            renderSavedAnalysisLogs();
         });
     </script>
 </body>
