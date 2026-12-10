@@ -142,6 +142,31 @@
                 <!-- JS 렌더링 -->
             </div>
 
+            <!-- 🌎 나스닥 구성종목 붙여넣기 자동 분석기 (기본값: 접힘) -->
+            <details class="rounded-xl border border-amber-200 bg-amber-50/70 group overflow-hidden">
+                <summary class="p-3.5 text-sm font-extrabold text-amber-950 cursor-pointer list-none flex items-center justify-between">
+                    <span>🌎 나스닥 구성종목 붙여넣기 자동 분석기 (After 급등 압축)</span>
+                    <span class="text-amber-700 text-xs font-bold group-open:rotate-180 transition-transform">▼</span>
+                </summary>
+                <div class="px-3.5 pb-4 pt-2.5 border-t border-amber-200 space-y-2.5 bg-white">
+                    <p class="text-xs font-medium text-slate-600 leading-relaxed">
+                        네이버페이 증권 <b class="text-amber-900">나스닥 종합 구성종목</b> 화면을 전체 복사해 붙여넣으면, <b class="text-rose-700">시간외(After) +1.0% 이상(한국 테마는 +0.5% 이상)</b> 뛴 핵심 종목만 딱 압축해서 보여줍니다.
+                    </p>
+                    <textarea id="nasdaqPasteInput" rows="3" placeholder="네이버페이 증권 나스닥 구성종목 전체 복사 내용을 붙여넣으세요..."
+                        class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="scanNasdaqPaste()" class="flex-1 py-2.5 rounded-xl bg-amber-600 active:bg-amber-700 text-white text-xs font-extrabold shadow-2xs">
+                            ⚡ 시간외 급등 TOP 종목만 뽑기
+                        </button>
+                        <button type="button" onclick="clearNasdaqScanner()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-slate-700 text-xs font-bold">
+                            지우기
+                        </button>
+                    </div>
+                    <!-- 나스닥 분석 결과 출력 영역 -->
+                    <div id="nasdaqScanResults" class="space-y-2"></div>
+                </div>
+            </details>
+
             <!-- 리포트 텍스트 복붙 자동 키워드 스캐너 (기본값: 접힘) -->
             <details class="rounded-xl border border-indigo-200 bg-indigo-50/70 group overflow-hidden">
                 <summary class="p-3.5 text-sm font-extrabold text-indigo-950 cursor-pointer list-none flex items-center justify-between">
@@ -396,6 +421,34 @@
         ];
 
         const REPORT_KEYWORDS = ['신규', '반등', '턴어라운드', '상향', '사상 최대', '수주', '최대 실적', '급증', '본격화', '수혜'];
+        const US_TO_KR_MAP = {
+            'NVDA': { label: 'AI반도체', kr: ['SK하이닉스', '한미반도체'] },
+            'AVGO': { label: 'AI칩·기판', kr: ['이수페타시스', '가온칩스'] },
+            'MU': { label: '메모리·소부장', kr: ['삼성전자', '주성엔지니어링'] },
+            'AMAT': { label: '반도체장비', kr: ['주성엔지니어링', '원익IPS'] },
+            'LRCX': { label: '반도체식각장비', kr: ['원익IPS', '피에스케이'] },
+            'ASML': { label: 'EUV노광장비', kr: ['에스앤에스텍', '이오테크닉스'] },
+            'KLAC': { label: '반도체계측', kr: ['파크시스템즈', '넥스틴'] },
+            'AMD': { label: 'AI가속기', kr: ['한미반도체', '에이디테크놀로지'] },
+            'QCOM': { label: '온디바이스AI', kr: ['텔레칩스', '제주반도체'] },
+            'ARM': { label: 'AI반도체설계', kr: ['가온칩스', '에이디테크놀로지'] },
+            'INTC': { label: '파운드리·패키징', kr: ['심텍', '하나마이크론'] },
+            'MRVL': { label: '데이터센터칩', kr: ['이수페타시스', '오픈엣지테크놀로지'] },
+            'STX': { label: 'SSD·스토리지', kr: ['삼성전자', '파두'] },
+            'WDC': { label: '낸드·스토리지', kr: ['SK하이닉스', '심텍'] },
+            'TSLA': { label: '로봇·자율주행', kr: ['에스피지', '한국피아이엠'] },
+            'AAPL': { label: '아이폰·부품', kr: ['LG이노텍', '비에이치'] },
+            'META': { label: 'AI광고·XR', kr: ['매드업', '나무가'] },
+            'MSFT': { label: 'AI클라우드', kr: ['솔트룩스', '폴라리스오피스'] },
+            'PLTR': { label: 'AI소프트웨어', kr: ['솔트룩스', '코난테크놀로지'] },
+            'CRWD': { label: '사이버보안', kr: ['지니언스', '안랩'] },
+            'PANW': { label: '네트워크보안', kr: ['지니언스', '파이오링크'] },
+            'FTNT': { label: '정보보안', kr: ['안랩', '윈스'] },
+            'AMZN': { label: '클라우드·전력', kr: ['HD현대일렉트릭', '대한전선'] },
+            'ISRG': { label: '의료로봇', kr: ['미래컴퍼니', '큐렉소'] },
+            'AMGN': { label: '바이오·비만', kr: ['알테오젠', '펩트론'] },
+            'VRTX': { label: '신약바이오', kr: ['리가켐바이오', '알테오젠'] }
+        };
         let selectedReason = '🇺🇸 미국장 테마';
         let activeDateStr = ''; // 현재 화면에서 조회/기록 중인 날짜 (YYYYMMDD)
 
@@ -511,6 +564,129 @@
             if (worldBox) worldBox.classList.add('hidden');
             if (reportBox) reportBox.classList.add('hidden');
             if (preBox) preBox.classList.toggle('hidden');
+        }
+
+        // 네이버페이 증권 나스닥 종합 구성종목 텍스트 자동 파싱 & 핵심 상승 종목만 압축 추출
+        function scanNasdaqPaste() {
+            const rawText = document.getElementById('nasdaqPasteInput').value.trim();
+            const resultContainer = document.getElementById('nasdaqScanResults');
+
+            if (!rawText) {
+                showToast('나스닥 구성종목 텍스트를 먼저 붙여넣어 주세요!');
+                return;
+            }
+
+            const lines = rawText
+                .split(/\r?\n/)
+                .map(l => l.trim())
+                .filter(l => l.length > 0);
+
+            const parsedStocks = [];
+
+            for (let i = 0; i < lines.length; i++) {
+                if (lines[i] === '종목' && i + 2 < lines.length) {
+                    const krName = lines[i + 1];
+                    const ticker = lines[i + 2].replace(/\.O$/, '').trim();
+                    let regularPrice = null;
+                    let afterPrice = null;
+
+                    for (let j = i + 3; j <= Math.min(i + 7, lines.length - 1); j++) {
+                        if (lines[j].startsWith('$')) {
+                            regularPrice = parseFloat(lines[j].replace(/[$,]/g, ''));
+                        } else if (lines[j].startsWith('After')) {
+                            afterPrice = parseFloat(lines[j].replace(/^After\s*/i, '').replace(/[$,]/g, ''));
+                            break;
+                        }
+                    }
+
+                    if (krName && ticker && regularPrice !== null && !isNaN(regularPrice)) {
+                        let afterDiffPct = 0;
+                        if (afterPrice !== null && !isNaN(afterPrice) && regularPrice > 0) {
+                            afterDiffPct = ((afterPrice - regularPrice) / regularPrice) * 100;
+                        }
+                        const pairInfo = US_TO_KR_MAP[ticker] || null;
+                        parsedStocks.push({
+                            krName,
+                            ticker,
+                            regularPrice,
+                            afterPrice,
+                            afterDiffPct,
+                            pairInfo
+                        });
+                    }
+                }
+            }
+
+            if (parsedStocks.length === 0) {
+                resultContainer.innerHTML = `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600 text-center">
+                        종목 형식을 찾지 못했습니다. 네이버페이 증권 나스닥 구성종목 페이지를 전체 선택 후 복사해 붙여넣어 주세요.
+                    </div>
+                `;
+                return;
+            }
+
+            // 진짜 유의미한 움직임만 필터링 (일반 종목은 After +1.0% 이상, 한국 핵심 테마 종목은 After +0.4% 이상)
+            const topMovers = parsedStocks
+                .filter(s => s.afterDiffPct >= 1.0 || (s.pairInfo !== null && s.afterDiffPct >= 0.4))
+                .sort((a, b) => b.afterDiffPct - a.afterDiffPct)
+                .slice(0, 6);
+
+            let htmlOut = `
+                <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-950 flex items-center justify-between">
+                    <span>📊 총 ${parsedStocks.length}개 스캔 완료</span>
+                    <span class="text-rose-700">유의미한 시간외 상승 ${topMovers.length}개 압축</span>
+                </div>
+            `;
+
+            if (topMovers.length > 0) {
+                htmlOut += topMovers.map(s => {
+                    const pctStr = `+${s.afterDiffPct.toFixed(2)}%`;
+                    const hasKr = s.pairInfo !== null;
+                    return `
+                        <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="text-sm font-extrabold text-slate-950">${escapeHtml(s.krName)}</span>
+                                        <span class="text-[11px] font-bold text-slate-500">${escapeHtml(s.ticker)}</span>
+                                        <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-rose-600 text-white">After ${pctStr}</span>
+                                    </div>
+                                    <div class="text-[11px] font-semibold text-slate-600 mt-0.5">
+                                        정규장 $${s.regularPrice.toLocaleString()} ➔ 시간외 $${s.afterPrice.toLocaleString()}
+                                    </div>
+                                </div>
+                                ${hasKr ? `
+                                    <button type="button" onclick="quickAddPair('🇺🇸 ${escapeHtml(s.krName)} After(${pctStr}) ➔ ${escapeHtml(s.pairInfo.label)}', ${JSON.stringify(s.pairInfo.kr).replace(/"/g, '&quot;')})"
+                                        class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-blue-600 active:bg-blue-700 text-white shrink-0">
+                                        + 한국짝꿍 담기
+                                    </button>
+                                ` : ''}
+                            </div>
+                            ${hasKr ? `
+                                <div class="text-xs font-bold text-blue-900 bg-white px-2.5 py-1.5 rounded-lg border border-rose-200">
+                                    🇰🇷 연결 테마(${escapeHtml(s.pairInfo.label)}): <span class="text-blue-700">${s.pairInfo.kr.join(', ')}</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                htmlOut += `
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 leading-relaxed">
+                        😴 간밤 시간외(After)에서 +1% 이상 크게 뛴 특이 종목이 없는 조용한 날입니다.<br>
+                        <span class="text-slate-500 font-medium">이런 날은 무리하게 미국장 테마를 쫓지 마시고, 아래 <b>증권사 신규/상향 리포트</b> 종목 위주로만 보세요!</span>
+                    </div>
+                `;
+            }
+
+            resultContainer.innerHTML = htmlOut;
+            showToast(`핵심 후보 ${topMovers.length}개로 압축했습니다!`);
+        }
+
+        function clearNasdaqScanner() {
+            document.getElementById('nasdaqPasteInput').value = '';
+            document.getElementById('nasdaqScanResults').innerHTML = '';
         }
 
         // 네이버 증권 & 한경컨센서스 리포트 실시간 가져오기 (4중 우회 연결)
