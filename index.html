@@ -596,94 +596,97 @@
                 return;
             }
 
-            // 줄 단위로 분리
-            const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
-            const matches = [];
-            const seen = new Set();
+            // 앞뒤 공백 및 마크다운 리스트 기호('- ') 제거
+            const lines = rawText
+                .split(/\r?\n/)
+                .map(l => l.replace(/^[\s•*-]+/, '').trim())
+                .filter(l => l.length > 0);
 
-            // 불필요한 UI 텍스트 필터링용
-            const ignoreWords = ['종목분석', '산업분석', '시황정보', '투자정보', '전체', '증권사', '목표가', '투자의견', '작성일', '조회수', '첨부', '목록', '이전', '다음', '네이버', '증권', '홈', '국내', '해외', '리서치'];
+            const parsedBlocks = [];
 
-            lines.forEach((line, idx) => {
-                if (line.includes('종목명') && line.includes('제목')) return;
+            // 패턴 1: 모바일/신형 네이버 증권(stock.naver.com) 구조 파싱
+            // 특징: [제목] -> [YYYY. MM. DD.] -> [본문요약+증권사] -> [종목명] -> [목표주가] -> [가격+투자의견] -> [Buy/없음]
+            for (let i = 0; i < lines.length; i++) {
+                if (lines[i] === '목표주가' && i >= 1) {
+                    const stockName = lines[i - 1];
+                    // 종목명 유효성 체크
+                    if (stockName.length >= 2 && stockName.length <= 15 && !stockName.includes('발행')) {
+                        // 목표주가 & 투자의견 추출
+                        let targetPrice = '';
+                        let opinion = '';
+                        if (i + 1 < lines.length) {
+                            targetPrice = lines[i + 1].replace('투자의견', '').trim();
+                        }
+                        if (i + 2 < lines.length) {
+                            opinion = lines[i + 2].trim();
+                        }
 
-                const foundKeywords = REPORT_KEYWORDS.filter(kw => line.includes(kw));
-                if (foundKeywords.length > 0) {
-                    let candidateStock = '';
-
-                    // 패턴 1: 모바일 네이버 증권(stock.naver.com) 복사 시 바로 윗줄(idx - 1) 또는 그 윗줄(idx - 2)에 종목명이 단독으로 오는 경우
-                    for (let offset = 1; offset <= 2; offset++) {
-                        if (idx - offset >= 0) {
-                            const prevLine = lines[idx - offset].trim();
-                            // 종목명은 보통 2~12자 이내의 한글/영문/숫자 조합이며 공백이 없거나 적음
-                            if (
-                                prevLine.length >= 2 &&
-                                prevLine.length <= 15 &&
-                                !ignoreWords.some(w => prevLine === w) &&
-                                !/^\d{2,4}[./-]\d{2}/.test(prevLine) && // 날짜 제외
-                                !prevLine.endsWith('증권') && // 증권사명 제외
-                                !prevLine.endsWith('투자') &&
-                                !prevLine.includes('목표가') &&
-                                !prevLine.includes('매수') &&
-                                !prevLine.includes('중립')
-                            ) {
-                                candidateStock = prevLine.replace(/[^가-힣a-zA-Z0-9&]/g, '');
-                                break;
+                        // 위쪽으로 거슬러 올라가며 날짜(YYYY. MM. DD.)와 제목 찾기
+                        let title = '';
+                        let summary = '';
+                        for (let back = 2; back <= 5; back++) {
+                            if (i - back >= 0) {
+                                const prev = lines[i - back];
+                                if (/^\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.?$/.test(prev)) {
+                                    // 날짜 바로 윗줄이 리포트 제목, 날짜 바로 아랫줄이 본문 요약
+                                    if (i - back - 1 >= 0) title = lines[i - back - 1];
+                                    if (i - back + 1 < i - 1) summary = lines[i - back + 1];
+                                    break;
+                                }
                             }
                         }
-                    }
 
-                    // 패턴 2: PC 버전처럼 한 줄에 "종목명 리포트제목 증권사..." 형태로 붙어있는 경우
-                    if (!candidateStock) {
-                        const parts = line.split(/\s+/);
-                        const firstWord = parts[0].replace(/[^가-힣a-zA-Z0-9&]/g, '');
-                        if (firstWord.length >= 2 && firstWord.length <= 12 && !ignoreWords.includes(firstWord)) {
-                            candidateStock = firstWord;
-                        }
-                    }
+                        const combinedText = `${title} ${summary}`;
+                        const foundKeywords = REPORT_KEYWORDS.filter(kw => combinedText.includes(kw));
 
-                    const stockLabel = candidateStock.length >= 2 ? candidateStock : '종목확인';
-                    const uniqueKey = `${stockLabel}_${line.slice(0, 15)}`;
-
-                    if (!seen.has(uniqueKey)) {
-                        seen.add(uniqueKey);
-                        matches.push({
-                            stock: stockLabel,
-                            keywords: foundKeywords,
-                            fullLine: line
+                        parsedBlocks.push({
+                            stock: stockName,
+                            title: title || summary.slice(0, 40),
+                            targetPrice: targetPrice && targetPrice !== '없음' ? targetPrice : '',
+                            opinion: opinion && opinion !== '없음' ? opinion : '',
+                            keywords: foundKeywords
                         });
                     }
                 }
-            });
+            }
 
-            if (matches.length === 0) {
+            // 키워드가 포함된 핵심 종목 필터링 (없으면 파싱된 전체 리포트라도 보여줌)
+            const matchedBlocks = parsedBlocks.filter(b => b.keywords.length > 0);
+            const displayList = matchedBlocks.length > 0 ? matchedBlocks : parsedBlocks;
+
+            if (displayList.length === 0) {
                 resultContainer.innerHTML = `
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600 text-center">
-                        일치하는 핵심 키워드(신규, 반등, 상향, 수주 등)가 포함된 줄을 찾지 못했습니다.<br>리포트 목록 본문을 더 넓게 복사해 보세요.
+                        리포트 목록 형식을 찾지 못했습니다. 네이버 증권 리서치 화면에서 전체 선택 후 복사해 붙여넣어 주세요.
                     </div>
                 `;
                 return;
             }
 
+            const headerTitle = matchedBlocks.length > 0
+                ? `🎯 핵심 키워드(상향·반등·수주 등) 포착 (${matchedBlocks.length}건)`
+                : `📰 불러온 리포트 전체 목록 (${displayList.length}건)`;
+
             resultContainer.innerHTML = `
-                <div class="text-xs font-extrabold text-indigo-800 pt-1">🎯 총 ${matches.length}건의 핵심 리포트 발견!</div>
-                ${matches.map(m => `
-                    <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-2">
+                <div class="text-xs font-extrabold text-indigo-800 pt-1">${headerTitle}</div>
+                ${displayList.map(m => `
+                    <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-sm font-extrabold text-slate-950">${escapeHtml(m.stock)}</span>
+                                ${m.targetPrice ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">목표 ${escapeHtml(m.targetPrice)}</span>` : ''}
                                 ${m.keywords.map(k => `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-indigo-600 text-white">${escapeHtml(k)}</span>`).join('')}
                             </div>
-                            <button type="button" onclick="addFromReport('${escapeHtml(m.stock)}', '${escapeHtml(m.keywords[0])}')"
+                            <button type="button" onclick="addFromReport('${escapeHtml(m.stock)}', '${escapeHtml(m.keywords[0] || '리포트')}')"
                                 class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-blue-600 active:bg-blue-700 text-white shrink-0">
                                 + 종목 담기
                             </button>
                         </div>
-                        <p class="text-xs font-medium text-slate-700 leading-snug line-clamp-2">${escapeHtml(m.fullLine)}</p>
+                        <p class="text-xs font-bold text-slate-800 leading-snug">${escapeHtml(m.title)}</p>
                     </div>
                 `).join('')}
             `;
-            showToast(`${matches.length}개의 핵심 리포트를 찾았습니다!`);
+            showToast(`${displayList.length}개의 리포트 종목을 정확히 뽑아냈습니다!`);
         }
 
         function addFromReport(stockName, keyword) {
