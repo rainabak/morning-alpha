@@ -189,7 +189,7 @@
                     <details open class="pt-2 border-t border-slate-100">
                         <summary class="text-xs font-extrabold text-indigo-900 cursor-pointer py-1">📋 모바일 네이버 증권(stock.naver.com) 붙여넣기 스캔</summary>
                         <div class="pt-2 space-y-2">
-                            <textarea id="reportPasteInput" rows="3" placeholder="stock.naver.com/research/company 페이지 내용을 전체 복사해서 여기에 붙여넣으세요..."
+                            <textarea id="reportPasteInput" rows="3" placeholder="모바일/PC 네이버 증권 리서치 페이지 내용을 전체 복사해서 여기에 붙여넣으세요..."
                                 class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
                             <div class="flex gap-2">
                                 <button type="button" onclick="scanReportKeywords()" class="flex-1 py-2.5 rounded-xl bg-slate-800 active:bg-slate-900 text-white text-xs font-extrabold">
@@ -408,7 +408,7 @@
                 title: '오늘 아침 증권사 리포트 훑기',
                 desc: '신규(매수), 목표가 상향, 반등/턴어라운드 키워드가 붙은 종목 1~2개를 추려보세요.',
                 btnLabel: '📑 리포트 열기',
-                url: 'https://stock.naver.com/research/company'
+                url: 'https://m.stock.naver.com/investment/research/company'
             },
             {
                 id: 'step_pre',
@@ -420,7 +420,7 @@
             }
         ];
 
-        const REPORT_KEYWORDS = ['신규', '반등', '턴어라운드', '상향', '사상 최대', '수주', '최대 실적', '급증', '본격화', '수혜'];
+        const REPORT_KEYWORDS = ['신규', '반등', '턴어라운드', '상향', '사상 최대', '수주', '최대 실적', '급증', '본격화', '수혜', '재평가', '성장', '확대'];
         const US_TO_KR_MAP = {
             'NVDA': { label: 'AI반도체', kr: ['SK하이닉스', '한미반도체'] },
             'AVGO': { label: 'AI칩·기판', kr: ['이수페타시스', '가온칩스'] },
@@ -607,7 +607,6 @@
                                 regularPrice = parseFloat(lineVal.replace(/[$,]/g, ''));
                             }
                         } else if (/^[+-]?\d+(\.\d+)?%$/.test(lineVal)) {
-                            // 정규장 등락률 (예: +5.21%, -1.30%)
                             regularPct = parseFloat(lineVal.replace('%', ''));
                         } else if (/^상승\s*\d+(\.\d+)?%$/.test(lineVal)) {
                             regularPct = parseFloat(lineVal.replace(/[^0-9.]/g, ''));
@@ -679,7 +678,7 @@
                 const reg = s.regularPct !== null ? s.regularPct : 0;
                 const aft = s.afterDiffPct !== null ? s.afterDiffPct : 0;
                 const isHotRegular = reg >= 2.5 || (s.pairInfo && reg >= 1.5);
-                const isHotAfter = aft >= 1.0 || (s.pairInfo && aft >= 0.4);
+                const isHotAfter = aft >= 1.0 || (s.pairInfo && aft >= 0.3);
                 const score = Math.max(reg, aft * 2);
                 return { ...s, isHotRegular, isHotAfter, score };
             });
@@ -692,7 +691,7 @@
             let htmlOut = `
                 <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-950 flex items-center justify-between">
                     <span>📊 총 ${parsedStocks.length}개 스캔 완료</span>
-                    <span class="text-rose-700">핵심 급등 후보 ${topMovers.length}개 압축</span>
+                    <span class="text-rose-700">핵심 반등·급등 후보 ${topMovers.length}개 압축</span>
                 </div>
             `;
 
@@ -702,12 +701,12 @@
                     const regBadge = (s.regularPct !== null && s.regularPct > 0)
                         ? `<span class="text-xs font-extrabold px-2 py-0.5 rounded bg-rose-600 text-white">정규장 +${s.regularPct.toFixed(2)}%</span>`
                         : '';
-                    const aftBadge = (s.afterDiffPct !== null && s.afterDiffPct >= 0.4)
+                    const aftBadge = (s.afterDiffPct !== null && s.afterDiffPct >= 0.3)
                         ? `<span class="text-xs font-extrabold px-2 py-0.5 rounded bg-purple-600 text-white">After +${s.afterDiffPct.toFixed(2)}%</span>`
                         : '';
                     const bestPctText = (s.regularPct !== null && s.regularPct >= 1.5)
                         ? `정규장 +${s.regularPct.toFixed(1)}%`
-                        : `After +${(s.afterDiffPct || 0).toFixed(1)}%`;
+                        : `After +${(s.afterDiffPct || 0).toFixed(2)}%`;
 
                     return `
                         <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 space-y-2">
@@ -983,81 +982,120 @@
                 return;
             }
 
-            // 앞뒤 공백 및 마크다운 리스트 기호('- ') 제거
             const lines = rawText
                 .split(/\r?\n/)
                 .map(l => l.replace(/^[\s•*-]+/, '').trim())
                 .filter(l => l.length > 0);
 
+            const EXCLUDE_LABELS = ['머니스토리', '데일리', '국내종목', '산업분석', '투자전략', '경제분석', '채권분석', '리서치', '전체메뉴', '투자정보', '더보기'];
             const parsedBlocks = [];
 
-            // 패턴 1: 모바일/신형 네이버 증권(stock.naver.com) 구조 파싱
-            // 특징: [제목] -> [YYYY. MM. DD.] -> [본문요약+증권사] -> [종목명] -> [목표주가] -> [가격+투자의견] -> [Buy/없음]
+            // 패턴 1: 모바일 네이버 증권 리서치(m.stock.naver.com/investment/research/company) 파싱
+            // 형태 A: [종목명] -> [제목] -> [증권사명YYYY.MM.DD.조회 N] (3줄)
+            // 형태 B: [종목명] -> [제목] -> [증권사명] -> [YYYY.MM.DD.조회 N] (4줄)
             for (let i = 0; i < lines.length; i++) {
-                if (lines[i] === '목표주가' && i >= 1) {
-                    const stockName = lines[i - 1];
-                    // 종목명 유효성 체크
-                    if (stockName.length >= 2 && stockName.length <= 15 && !stockName.includes('발행')) {
-                        // 목표주가 & 투자의견 추출
-                        let targetPrice = '';
-                        let opinion = '';
-                        if (i + 1 < lines.length) {
-                            targetPrice = lines[i + 1].replace('투자의견', '').trim();
-                        }
-                        if (i + 2 < lines.length) {
-                            opinion = lines[i + 2].trim();
-                        }
+                const sameLineMeta = lines[i].match(/^(.+?)(\d{4}\.\d{2}\.\d{2})\.?조회\s*[\d,]+$/);
+                const splitLineMeta = lines[i].match(/^(\d{4}\.\d{2}\.\d{2})\.?조회\s*[\d,]+$/);
 
-                        // 위쪽으로 거슬러 올라가며 날짜(YYYY. MM. DD.)와 제목 찾기
-                        let title = '';
-                        let summary = '';
-                        for (let back = 2; back <= 5; back++) {
-                            if (i - back >= 0) {
-                                const prev = lines[i - back];
-                                if (/^\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.?$/.test(prev)) {
-                                    // 날짜 바로 윗줄이 리포트 제목, 날짜 바로 아랫줄이 본문 요약
-                                    if (i - back - 1 >= 0) title = lines[i - back - 1];
-                                    if (i - back + 1 < i - 1) summary = lines[i - back + 1];
-                                    break;
-                                }
-                            }
-                        }
+                let stockName = '';
+                let title = '';
+                let broker = '';
+                let reportDate = '';
 
-                        const combinedText = `${title} ${summary}`;
+                if (sameLineMeta && i >= 2) {
+                    broker = sameLineMeta[1].trim();
+                    reportDate = sameLineMeta[2].trim();
+                    title = lines[i - 1];
+                    stockName = lines[i - 2];
+                } else if (splitLineMeta && i >= 3) {
+                    reportDate = splitLineMeta[1].trim();
+                    broker = lines[i - 1];
+                    title = lines[i - 2];
+                    stockName = lines[i - 3];
+                }
+
+                if (stockName && title) {
+                    const isExcluded = EXCLUDE_LABELS.includes(stockName) || broker === '코인투자' || stockName.length > 18 || stockName.includes('조회') || stockName.includes(' ');
+                    if (!isExcluded) {
+                        const combinedText = `${stockName} ${title}`;
                         const foundKeywords = REPORT_KEYWORDS.filter(kw => combinedText.includes(kw));
 
                         parsedBlocks.push({
                             stock: stockName,
-                            title: title || summary.slice(0, 40),
-                            targetPrice: targetPrice && targetPrice !== '없음' ? targetPrice : '',
-                            opinion: opinion && opinion !== '없음' ? opinion : '',
+                            title: title,
+                            broker: broker,
+                            reportDate: reportDate,
+                            targetPrice: '',
                             keywords: foundKeywords
                         });
                     }
                 }
             }
 
-            // 키워드가 포함된 핵심 종목 필터링 (없으면 파싱된 전체 리포트라도 보여줌)
+            // 패턴 2: PC 신형 네이버 증권(stock.naver.com) '목표주가' 포함 형식 파싱
+            if (parsedBlocks.length === 0) {
+                for (let i = 0; i < lines.length; i++) {
+                    if (lines[i] === '목표주가' && i >= 1) {
+                        const stockName = lines[i - 1];
+                        if (stockName.length >= 2 && stockName.length <= 15 && !stockName.includes('발행')) {
+                            let targetPrice = '';
+                            if (i + 1 < lines.length) {
+                                targetPrice = lines[i + 1].replace('투자의견', '').trim();
+                            }
+
+                            let title = '';
+                            let summary = '';
+                            for (let back = 2; back <= 5; back++) {
+                                if (i - back >= 0) {
+                                    const prev = lines[i - back];
+                                    if (/^\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.?$/.test(prev)) {
+                                        if (i - back - 1 >= 0) title = lines[i - back - 1];
+                                        if (i - back + 1 < i - 1) summary = lines[i - back + 1];
+                                        break;
+                                    }
+                                }
+                            }
+
+                            const combinedText = `${title} ${summary}`;
+                            const foundKeywords = REPORT_KEYWORDS.filter(kw => combinedText.includes(kw));
+
+                            parsedBlocks.push({
+                                stock: stockName,
+                                title: title || summary.slice(0, 40),
+                                broker: '',
+                                reportDate: '',
+                                targetPrice: targetPrice && targetPrice !== '없음' ? targetPrice : '',
+                                keywords: foundKeywords
+                            });
+                        }
+                    }
+                }
+            }
+
+            // 키워드가 포함된 핵심 종목 필터링 (없으면 파싱된 전체 종목 최신순 표시)
             const matchedBlocks = parsedBlocks.filter(b => b.keywords.length > 0);
-            const displayList = matchedBlocks.length > 0 ? matchedBlocks : parsedBlocks;
+            const displayList = matchedBlocks.length > 0 ? matchedBlocks : parsedBlocks.slice(0, 12);
 
             if (displayList.length === 0) {
                 resultContainer.innerHTML = `
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600 text-center">
-                        리포트 목록 형식을 찾지 못했습니다. 네이버 증권 리서치 화면에서 전체 선택 후 복사해 붙여넣어 주세요.
+                        종목 리포트 형식을 찾지 못했습니다. 네이버 증권 리서치 화면에서 전체 선택 후 복사해 붙여넣어 주세요.
                     </div>
                 `;
                 return;
             }
 
             const headerTitle = matchedBlocks.length > 0
-                ? `🎯 핵심 키워드(상향·반등·수주 등) 포착 (${matchedBlocks.length}건)`
-                : `📰 불러온 리포트 전체 목록 (${displayList.length}건)`;
+                ? `🎯 핵심 키워드(반등·신규·수주·성장 등) 포착 (${matchedBlocks.length}건)`
+                : `📰 불러온 최신 종목 리포트 (${displayList.length}건)`;
 
             resultContainer.innerHTML = `
-                <div class="text-xs font-extrabold text-indigo-800 pt-1">${headerTitle}</div>
+                <div class="p-2 rounded-lg bg-indigo-50 border border-indigo-200 text-xs font-extrabold text-indigo-900 flex items-center justify-between">
+                    <span>${headerTitle}</span>
+                    <span>총 ${parsedBlocks.length}종목 분석</span>
+                </div>
                 ${displayList.map(m => `
-                    <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
+                    <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-sm font-extrabold text-slate-950">${escapeHtml(m.stock)}</span>
@@ -1070,10 +1108,11 @@
                             </button>
                         </div>
                         <p class="text-xs font-bold text-slate-800 leading-snug">${escapeHtml(m.title)}</p>
+                        ${(m.broker || m.reportDate) ? `<p class="text-[11px] font-semibold text-slate-500">${escapeHtml(m.broker)} · ${escapeHtml(m.reportDate)}</p>` : ''}
                     </div>
                 `).join('')}
             `;
-            showToast(`${displayList.length}개의 리포트 종목을 정확히 뽑아냈습니다!`);
+            showToast(`${displayList.length}개의 종목 리포트를 정확히 뽑아냈습니다!`);
         }
 
         function addFromReport(stockName, keyword) {
