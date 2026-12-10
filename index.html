@@ -123,16 +123,16 @@
                     <div id="reportScanResults" class="space-y-2"></div>
 
                     <!-- 만약 네트워크 차단 시 사용할 수동 복붙 예비창 -->
-                    <details class="pt-1 border-t border-slate-100">
-                        <summary class="text-xs font-bold text-slate-500 cursor-pointer py-1">📋 자동 불러오기가 안 될 때 (수동 붙여넣기)</summary>
+                    <details open class="pt-2 border-t border-slate-100">
+                        <summary class="text-xs font-extrabold text-indigo-900 cursor-pointer py-1">📋 모바일 네이버 증권(stock.naver.com) 붙여넣기 스캔</summary>
                         <div class="pt-2 space-y-2">
-                            <textarea id="reportPasteInput" rows="3" placeholder="여기에 네이버 리포트 목록 텍스트를 붙여넣으세요..."
+                            <textarea id="reportPasteInput" rows="3" placeholder="stock.naver.com/research/company 페이지 내용을 전체 복사해서 여기에 붙여넣으세요..."
                                 class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
                             <div class="flex gap-2">
-                                <button type="button" onclick="scanReportKeywords()" class="flex-1 py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold">
-                                    텍스트로 추출하기
+                                <button type="button" onclick="scanReportKeywords()" class="flex-1 py-2.5 rounded-xl bg-slate-800 active:bg-slate-900 text-white text-xs font-extrabold">
+                                    🔍 붙여넣은 내용에서 종목 뽑기
                                 </button>
-                                <button type="button" onclick="clearReportScanner()" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-100 text-slate-700 text-xs font-bold">
+                                <button type="button" onclick="clearReportScanner()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-slate-700 text-xs font-bold">
                                     지우기
                                 </button>
                             </div>
@@ -322,7 +322,7 @@
                 title: '오늘 아침 증권사 신규 리포트 훑기',
                 desc: '제목에 "신규" 또는 "목표가 상향" 붙은 종목 체크',
                 btnLabel: '📑 리포트 열기',
-                url: 'https://finance.naver.com/research/company_list.naver'
+                url: 'https://stock.naver.com/research/company'
             },
             {
                 id: 'step3',
@@ -533,24 +533,63 @@
                 return;
             }
 
-            // 줄 단위로 분리 후 키워드 매칭
-            const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 2);
+            // 줄 단위로 분리
+            const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
             const matches = [];
+            const seen = new Set();
 
-            lines.forEach(line => {
-                // 메뉴/헤더성 불필요 문구 제외
-                if (line.includes('종목명') && line.includes('제목') && line.includes('증권사')) return;
+            // 불필요한 UI 텍스트 필터링용
+            const ignoreWords = ['종목분석', '산업분석', '시황정보', '투자정보', '전체', '증권사', '목표가', '투자의견', '작성일', '조회수', '첨부', '목록', '이전', '다음', '네이버', '증권', '홈', '국내', '해외', '리서치'];
+
+            lines.forEach((line, idx) => {
+                if (line.includes('종목명') && line.includes('제목')) return;
 
                 const foundKeywords = REPORT_KEYWORDS.filter(kw => line.includes(kw));
                 if (foundKeywords.length > 0) {
-                    // 첫 단어(보통 종목명) 추출
-                    const parts = line.split(/\s+/);
-                    const candidateStock = parts[0].replace(/[^가-힣a-zA-Z0-9&]/g, '');
-                    matches.push({
-                        stock: candidateStock.length >= 2 ? candidateStock : '종목확인',
-                        keywords: foundKeywords,
-                        fullLine: line
-                    });
+                    let candidateStock = '';
+
+                    // 패턴 1: 모바일 네이버 증권(stock.naver.com) 복사 시 바로 윗줄(idx - 1) 또는 그 윗줄(idx - 2)에 종목명이 단독으로 오는 경우
+                    for (let offset = 1; offset <= 2; offset++) {
+                        if (idx - offset >= 0) {
+                            const prevLine = lines[idx - offset].trim();
+                            // 종목명은 보통 2~12자 이내의 한글/영문/숫자 조합이며 공백이 없거나 적음
+                            if (
+                                prevLine.length >= 2 &&
+                                prevLine.length <= 15 &&
+                                !ignoreWords.some(w => prevLine === w) &&
+                                !/^\d{2,4}[./-]\d{2}/.test(prevLine) && // 날짜 제외
+                                !prevLine.endsWith('증권') && // 증권사명 제외
+                                !prevLine.endsWith('투자') &&
+                                !prevLine.includes('목표가') &&
+                                !prevLine.includes('매수') &&
+                                !prevLine.includes('중립')
+                            ) {
+                                candidateStock = prevLine.replace(/[^가-힣a-zA-Z0-9&]/g, '');
+                                break;
+                            }
+                        }
+                    }
+
+                    // 패턴 2: PC 버전처럼 한 줄에 "종목명 리포트제목 증권사..." 형태로 붙어있는 경우
+                    if (!candidateStock) {
+                        const parts = line.split(/\s+/);
+                        const firstWord = parts[0].replace(/[^가-힣a-zA-Z0-9&]/g, '');
+                        if (firstWord.length >= 2 && firstWord.length <= 12 && !ignoreWords.includes(firstWord)) {
+                            candidateStock = firstWord;
+                        }
+                    }
+
+                    const stockLabel = candidateStock.length >= 2 ? candidateStock : '종목확인';
+                    const uniqueKey = `${stockLabel}_${line.slice(0, 15)}`;
+
+                    if (!seen.has(uniqueKey)) {
+                        seen.add(uniqueKey);
+                        matches.push({
+                            stock: stockLabel,
+                            keywords: foundKeywords,
+                            fullLine: line
+                        });
+                    }
                 }
             });
 
