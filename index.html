@@ -63,6 +63,9 @@
                     <button type="button" onclick="toggleReportGuide()" id="reportGuideBtn" class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-indigo-100 text-indigo-900 border border-indigo-300 active:bg-indigo-200 transition">
                         📑 리포트 보는 법
                     </button>
+                    <button type="button" onclick="togglePreGuide()" id="preGuideBtn" class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 active:bg-emerald-200 transition">
+                        📊 예상체결 보는 법
+                    </button>
                     <button type="button" onclick="resetTodayChecklist()" class="text-xs font-semibold text-slate-500 underline px-1 py-1">초기화</button>
                 </div>
             </div>
@@ -96,6 +99,22 @@
                 </div>
                 <div class="p-3 rounded-lg bg-white border border-indigo-200 text-xs font-bold text-slate-900">
                     💡 꿀팁: 아래 '🔍 리포트 키워드 자동 스캐너'에 리포트 목록을 복사해 붙여넣으면 핵심 종목을 자동으로 골라줍니다!
+                </div>
+            </div>
+
+            <!-- 클릭 시 펼쳐지는 '예상체결 보는 법' 가이드 박스 -->
+            <div id="preGuideBox" class="hidden p-4 rounded-xl bg-emerald-50 border border-emerald-300 space-y-3 text-sm text-slate-800 leading-relaxed">
+                <div class="flex items-center justify-between border-b border-emerald-200 pb-2">
+                    <span class="font-extrabold text-emerald-950">📊 08:55 예상체결가 최종 검증 (1·2단계 종목)</span>
+                    <button type="button" onclick="togglePreGuide()" class="text-slate-600 font-bold px-2 py-0.5 bg-white rounded border border-emerald-200">닫기 ✕</button>
+                </div>
+                <div class="space-y-2.5">
+                    <p><b class="text-slate-950">① 최적 구간 (+2% ~ +6%):</b> 밤사이 호재가 적당히 반영되어 장 시작 후 <b class="text-emerald-700">추가 상승 여력이 가장 좋은 자리</b>입니다.</p>
+                    <p><b class="text-slate-950">② 갭과열 주의 (+10% 이상):</b> 이미 시초가가 너무 비싸게 뜨는 구간으로, 9시 땡 하자마자 <b class="text-rose-700">차익 매물이 쏟아질 위험이 커 패스</b>하세요.</p>
+                    <p><b class="text-slate-950">③ 수급 미달 (0% 이하) & 시간 엄수:</b> 8:50~8:54 허수 주문이 빠진 뒤인 <b class="text-emerald-700">8:55 이후 숫자</b>를 아래 종목 카드에 넣어보세요!</p>
+                </div>
+                <div class="p-3 rounded-lg bg-white border border-emerald-200 text-xs font-bold text-slate-900">
+                    ⚡ 실전 순서: 1·2단계에서 담은 종목만 영웅문S#에서 확인 ➔ 아래 종목 카드에 예상 % 입력 ➔ 초록불(🟢)만 9시 이후 관찰!
                 </div>
             </div>
 
@@ -360,15 +379,28 @@
         function toggleWorldGuide() {
             const worldBox = document.getElementById('worldGuideBox');
             const reportBox = document.getElementById('reportGuideBox');
+            const preBox = document.getElementById('preGuideBox');
             if (reportBox) reportBox.classList.add('hidden');
+            if (preBox) preBox.classList.add('hidden');
             if (worldBox) worldBox.classList.toggle('hidden');
         }
 
         function toggleReportGuide() {
             const worldBox = document.getElementById('worldGuideBox');
             const reportBox = document.getElementById('reportGuideBox');
+            const preBox = document.getElementById('preGuideBox');
             if (worldBox) worldBox.classList.add('hidden');
+            if (preBox) preBox.classList.add('hidden');
             if (reportBox) reportBox.classList.toggle('hidden');
+        }
+
+        function togglePreGuide() {
+            const worldBox = document.getElementById('worldGuideBox');
+            const reportBox = document.getElementById('reportGuideBox');
+            const preBox = document.getElementById('preGuideBox');
+            if (worldBox) worldBox.classList.add('hidden');
+            if (reportBox) reportBox.classList.add('hidden');
+            if (preBox) preBox.classList.toggle('hidden');
         }
 
         // 네이버 증권 & 한경컨센서스 리포트 실시간 가져오기 (4중 우회 연결)
@@ -857,6 +889,31 @@
             }
         }
 
+        function updatePreRate(id, rawVal) {
+            const picks = getPicks();
+            const target = picks.find(p => p.id === id);
+            if (target) {
+                target.preRate = rawVal === '' ? '' : parseFloat(rawVal);
+                savePicks(picks);
+            }
+        }
+
+        function getPreRateBadge(preRate) {
+            if (preRate === '' || preRate === undefined || preRate === null || isNaN(preRate)) {
+                return `<span class="text-xs font-bold text-slate-400">08:55 예상 % 입력 시 자동 판독</span>`;
+            }
+            if (preRate >= 2 && preRate <= 7) {
+                return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800">🟢 진입 후보 (+2~7% 최적)</span>`;
+            }
+            if (preRate > 7) {
+                return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-amber-100 text-amber-900">⚠️ 갭과열 주의 (추격 금지)</span>`;
+            }
+            if (preRate > 0 && preRate < 2) {
+                return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-slate-200 text-slate-800">🟡 약보합 출발 (거래량 확인)</span>`;
+            }
+            return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-rose-100 text-rose-800">💧 수급 약함 (패스 권장)</span>`;
+        }
+
         function deletePick(id) {
             const picks = getPicks().filter(p => p.id !== id);
             savePicks(picks);
@@ -894,6 +951,7 @@
             container.innerHTML = todayPicks.map(item => {
                 const isWin = item.result === 'win';
                 const isLoss = item.result === 'loss';
+                const preRateVal = (item.preRate !== undefined && item.preRate !== null) ? item.preRate : '';
 
                 return `
                     <div class="p-3.5 rounded-xl border ${isWin ? 'bg-rose-50 border-rose-300' : isLoss ? 'bg-blue-50 border-blue-300' : 'bg-white border-slate-300'} space-y-2.5 transition">
@@ -906,6 +964,20 @@
                                 ✕
                             </button>
                         </div>
+
+                        <!-- 3단계: 08:55 예상체결가 등락률 입력 & 즉시 신호 판독 -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                            <div class="flex items-center gap-1.5">
+                                <label class="text-xs font-extrabold text-slate-700">08:55 예상:</label>
+                                <input type="number" step="0.1" value="${preRateVal}" onchange="updatePreRate(${item.id}, this.value)" placeholder="예: 3.5"
+                                    class="w-20 px-2 py-1 rounded-md border border-slate-300 bg-white text-sm font-extrabold text-slate-900 text-right focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <span class="text-xs font-extrabold text-slate-700">%</span>
+                            </div>
+                            <div>
+                                ${getPreRateBadge(preRateVal)}
+                            </div>
+                        </div>
+
                         <div class="grid grid-cols-2 gap-2">
                             <button type="button" onclick="updatePickResult(${item.id}, 'win')"
                                 class="text-xs font-extrabold py-2 rounded-lg border transition ${isWin ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-50 text-slate-800 border-slate-300 active:bg-rose-50'}">
