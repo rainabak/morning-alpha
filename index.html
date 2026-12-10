@@ -244,7 +244,9 @@
             <div class="space-y-3">
                 <div class="flex items-center justify-between text-xs font-bold text-slate-600 px-1">
                     <span>오늘 담은 종목 (<b id="pickCountText" class="text-blue-600">0</b>개)</span>
-                    <span>장 마감 후 결과 터치 👇</span>
+                    <button type="button" onclick="loadSamplePreCheck()" class="text-emerald-700 underline font-extrabold">
+                        🧪 08:55 예상체결 예시 체험
+                    </button>
                 </div>
                 <div id="picksListContainer" class="space-y-2.5">
                     <!-- JS 렌더링 -->
@@ -894,8 +896,41 @@
             const target = picks.find(p => p.id === id);
             if (target) {
                 target.preRate = rawVal === '' ? '' : parseFloat(rawVal);
-                savePicks(picks);
+                localStorage.setItem(STORAGE_KEY_PICKS, JSON.stringify(picks));
+                const badgeEl = document.getElementById(`preBadge_${id}`);
+                if (badgeEl) {
+                    badgeEl.innerHTML = getPreRateBadge(target.preRate);
+                }
             }
+        }
+
+        function loadSamplePreCheck() {
+            const picks = getPicks();
+            const today = getTodayStr();
+            const samples = [
+                { name: '삼성전자', reason: '💾 마이크론 뜀', preRate: 3.8 },
+                { name: 'LG씨엔에스', reason: '📑 리포트(상향)', preRate: 3.2 },
+                { name: '급등테마주(예시)', reason: '🔥 갭과열 테스트', preRate: 14.5 }
+            ];
+
+            samples.forEach((s, idx) => {
+                const existing = picks.find(p => p.date === today && p.name === s.name);
+                if (existing) {
+                    existing.preRate = s.preRate;
+                } else {
+                    picks.unshift({
+                        id: Date.now() + idx + 100,
+                        date: today,
+                        name: s.name,
+                        reason: s.reason,
+                        preRate: s.preRate,
+                        result: 'pending'
+                    });
+                }
+            });
+
+            savePicks(picks);
+            showToast('12/10 실전 예상체결 예시 3종목이 적용되었습니다!');
         }
 
         function getPreRateBadge(preRate) {
@@ -969,11 +1004,11 @@
                         <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                             <div class="flex items-center gap-1.5">
                                 <label class="text-xs font-extrabold text-slate-700">08:55 예상:</label>
-                                <input type="number" step="0.1" value="${preRateVal}" onchange="updatePreRate(${item.id}, this.value)" placeholder="예: 3.5"
+                                <input type="number" step="0.1" value="${preRateVal}" oninput="updatePreRate(${item.id}, this.value)" placeholder="예: 3.5"
                                     class="w-20 px-2 py-1 rounded-md border border-slate-300 bg-white text-sm font-extrabold text-slate-900 text-right focus:outline-none focus:ring-2 focus:ring-emerald-500">
                                 <span class="text-xs font-extrabold text-slate-700">%</span>
                             </div>
-                            <div>
+                            <div id="preBadge_${item.id}">
                                 ${getPreRateBadge(preRateVal)}
                             </div>
                         </div>
