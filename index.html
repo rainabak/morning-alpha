@@ -309,6 +309,68 @@
 
         const ROUTINE_STEPS = [
             {
+                id: 'step_us',
+                time: '08:00 ~ 08:10 (1단계)',
+                title: '간밤 미국 증시 확인 (나스닥 · 반도체)',
+                desc: '엔비디아, 테슬라, 메타, 브로드컴 등 +3% 이상 뛴 종목이 있는지 확인하고 아래 짝꿍 버튼을 누르세요.',
+                btnLabel: '🌎 해외증시 열기',
+                url: 'https://m.stock.naver.com/worldstock/index/.IXIC/total'
+            },
+            {
+                id: 'step_report',
+                time: '08:10 ~ 08:20 (2단계)',
+                title: '오늘 아침 증권사 리포트 훑기',
+                desc: '신규(매수), 목표가 상향, 반등/턴어라운드 키워드가 붙은 종목 1~2개를 추려보세요.',
+                btnLabel: '📑 리포트 열기',
+                url: 'https://stock.naver.com/research/company'
+            },
+            {
+                id: 'step_pre',
+                time: '08:50 ~ 09:00 (3단계)',
+                title: '장전 예상체결가 최종 체크',
+                desc: '영웅문S#에서 8:55 이후에도 +2~6% 사이로 거래량이 실리며 버티는지 확인합니다.',
+                btnLabel: '',
+                url: ''
+            }
+        ];
+
+        const REPORT_KEYWORDS = ['신규', '반등', '턴어라운드', '상향', '사상 최대', '수주', '최대 실적', '급증', '본격화', '수혜'];
+        let selectedReason = '🇺🇸 미국장 테마';
+
+        function getTodayStr() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            return `${yyyy}${mm}${dd}`;
+        }
+
+        function updateDateTime() {
+            const now = new Date();
+            const days = ['일', '월', '화', '수', '목', '금', '토'];
+            const dateStr = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${days[now.getDay()]})`;
+            const timeStr = now.toTimeString().split(' ')[0];
+
+            const dateEl = document.getElementById('currentDateDisplay');
+            const clockEl = document.getElementById('clockDisplay');
+            if (dateEl) dateEl.textContent = dateStr;
+            if (clockEl) clockEl.textContent = timeStr;
+        }
+
+        function toggleWorldGuide() {
+            const worldBox = document.getElementById('worldGuideBox');
+            const reportBox = document.getElementById('reportGuideBox');
+            if (reportBox) reportBox.classList.add('hidden');
+            if (worldBox) worldBox.classList.toggle('hidden');
+        }
+
+        function toggleReportGuide() {
+            const worldBox = document.getElementById('worldGuideBox');
+            const reportBox = document.getElementById('reportGuideBox');
+            if (worldBox) worldBox.classList.add('hidden');
+            if (reportBox) reportBox.classList.toggle('hidden');
+        }
+
         // 네이버 증권 & 한경컨센서스 리포트 실시간 가져오기 (4중 우회 연결)
         async function fetchLiveReports() {
             const btn = document.getElementById('fetchReportBtn');
