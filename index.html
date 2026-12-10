@@ -64,7 +64,7 @@
                         📑 리포트 보는 법
                     </button>
                     <button type="button" onclick="togglePreGuide()" id="preGuideBtn" class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 active:bg-emerald-200 transition">
-                        📊 예상체결 보는 법
+                        📊 NXT·예상체결 법
                     </button>
                     <button type="button" onclick="resetTodayChecklist()" class="text-xs font-semibold text-slate-500 underline px-1 py-1">초기화</button>
                 </div>
@@ -102,19 +102,19 @@
                 </div>
             </div>
 
-            <!-- 클릭 시 펼쳐지는 '예상체결 보는 법' 가이드 박스 -->
+            <!-- 클릭 시 펼쳐지는 'NXT·예상체결 보는 법' 가이드 박스 -->
             <div id="preGuideBox" class="hidden p-4 rounded-xl bg-emerald-50 border border-emerald-300 space-y-3 text-sm text-slate-800 leading-relaxed">
                 <div class="flex items-center justify-between border-b border-emerald-200 pb-2">
-                    <span class="font-extrabold text-emerald-950">📊 08:55 예상체결가 최종 검증 (1·2단계 종목)</span>
+                    <span class="font-extrabold text-emerald-950">📊 NXT 프리마켓 & 08:55 예상체결 실전법</span>
                     <button type="button" onclick="togglePreGuide()" class="text-slate-600 font-bold px-2 py-0.5 bg-white rounded border border-emerald-200">닫기 ✕</button>
                 </div>
                 <div class="space-y-2.5">
-                    <p><b class="text-slate-950">① 최적 구간 (+2% ~ +6%):</b> 밤사이 호재가 적당히 반영되어 장 시작 후 <b class="text-emerald-700">추가 상승 여력이 가장 좋은 자리</b>입니다.</p>
-                    <p><b class="text-slate-950">② 갭과열 주의 (+10% 이상):</b> 이미 시초가가 너무 비싸게 뜨는 구간으로, 9시 땡 하자마자 <b class="text-rose-700">차익 매물이 쏟아질 위험이 커 패스</b>하세요.</p>
-                    <p><b class="text-slate-950">③ 수급 미달 (0% 이하) & 시간 엄수:</b> 8:50~8:54 허수 주문이 빠진 뒤인 <b class="text-emerald-700">8:55 이후 숫자</b>를 아래 종목 카드에 넣어보세요!</p>
+                    <p><b class="text-slate-950">① NXT 프리마켓 (08:00~08:50, 대형·주도주):</b> 실제 돈이 먼저 체결되는 장입니다. 8:30 이후 <b class="text-emerald-700">+3% ~ +8% 구간에서 거래대금이 실리며 고점을 안 깨고 버티면</b> 9시 본장 개장 시 기관 수급과 함께 2차 슈팅이 나옵니다.</p>
+                    <p><b class="text-slate-950">② NXT에서 윗꼬리 달고 밀린 종목:</b> 8:10에 +10% 떴다가 8:45에 +3%로 쭉 빠졌다면 프리마켓에서 이미 차익 매물이 나온 것이니 9시 추격 매수를 피하세요.</p>
+                    <p><b class="text-slate-950">③ KRX 전용 중소형주 (08:55 예상체결):</b> NXT 거래가 안 되는 종목은 기존처럼 <b class="text-emerald-700">8:55 이후 예상체결 +2% ~ +6%</b> 구간이 가장 좋습니다.</p>
                 </div>
                 <div class="p-3 rounded-lg bg-white border border-emerald-200 text-xs font-bold text-slate-900">
-                    ⚡ 실전 순서: 1·2단계에서 담은 종목만 영웅문S#에서 확인 ➔ 아래 종목 카드에 예상 % 입력 ➔ 초록불(🟢)만 9시 이후 관찰!
+                    ⚡ 실전 팁: 아래 종목 카드에서 [NXT장] / [KRX전용]을 누르고 현재 장전 등락률(%)을 입력하면 맞춤 신호가 뜹니다!
                 </div>
             </div>
 
@@ -123,8 +123,8 @@
                 <!-- JS 렌더링 -->
             </div>
 
-            <!-- 리포트 텍스트 복붙 자동 키워드 스캐너 (접이식) -->
-            <details open class="rounded-xl border border-indigo-200 bg-indigo-50/70 group overflow-hidden">
+            <!-- 리포트 텍스트 복붙 자동 키워드 스캐너 (기본값: 접힘) -->
+            <details class="rounded-xl border border-indigo-200 bg-indigo-50/70 group overflow-hidden">
                 <summary class="p-3.5 text-sm font-extrabold text-indigo-950 cursor-pointer list-none flex items-center justify-between">
                     <span>🔍 네이버 증권사 리포트 실시간 불러오기</span>
                     <span class="text-indigo-600 text-xs font-bold group-open:rotate-180 transition-transform">▼</span>
@@ -245,7 +245,7 @@
                 <div class="flex items-center justify-between text-xs font-bold text-slate-600 px-1">
                     <span>오늘 담은 종목 (<b id="pickCountText" class="text-blue-600">0</b>개)</span>
                     <button type="button" onclick="loadSamplePreCheck()" class="text-emerald-700 underline font-extrabold">
-                        🧪 08:55 예상체결 예시 체험
+                        🧪 NXT·장전 예시 체험
                     </button>
                 </div>
                 <div id="picksListContainer" class="space-y-2.5">
@@ -347,9 +347,9 @@
             },
             {
                 id: 'step_pre',
-                time: '08:50 ~ 09:00 (3단계)',
-                title: '장전 예상체결가 최종 체크',
-                desc: '영웅문S#에서 8:55 이후에도 +2~6% 사이로 거래량이 실리며 버티는지 확인합니다.',
+                time: '08:30 ~ 08:58 (3단계)',
+                title: 'NXT 프리마켓 수급 & KRX 예상체결 체크',
+                desc: 'NXT 종목은 08:30 이후 고점 지지(+3~8%) 여부를, KRX 전용 종목은 08:55 예상체결(+2~6%)을 확인합니다.',
                 btnLabel: '',
                 url: ''
             }
@@ -899,8 +899,17 @@
                 localStorage.setItem(STORAGE_KEY_PICKS, JSON.stringify(picks));
                 const badgeEl = document.getElementById(`preBadge_${id}`);
                 if (badgeEl) {
-                    badgeEl.innerHTML = getPreRateBadge(target.preRate);
+                    badgeEl.innerHTML = getPreRateBadge(target.preRate, target.marketType || 'NXT');
                 }
+            }
+        }
+
+        function toggleMarketType(id) {
+            const picks = getPicks();
+            const target = picks.find(p => p.id === id);
+            if (target) {
+                target.marketType = (target.marketType === 'KRX') ? 'NXT' : 'KRX';
+                savePicks(picks);
             }
         }
 
@@ -908,21 +917,23 @@
             const picks = getPicks();
             const today = getTodayStr();
             const samples = [
-                { name: '삼성전자', reason: '💾 마이크론 뜀', preRate: 3.8 },
-                { name: 'LG씨엔에스', reason: '📑 리포트(상향)', preRate: 3.2 },
-                { name: '급등테마주(예시)', reason: '🔥 갭과열 테스트', preRate: 14.5 }
+                { name: '삼성전자', reason: '💾 마이크론 뜀', marketType: 'NXT', preRate: 4.5 },
+                { name: '이수페타시스', reason: '🟣 브로드컴 뜀', marketType: 'NXT', preRate: 6.8 },
+                { name: '한국피아이엠', reason: '📑 리포트(신규)', marketType: 'KRX', preRate: 3.4 }
             ];
 
             samples.forEach((s, idx) => {
                 const existing = picks.find(p => p.date === today && p.name === s.name);
                 if (existing) {
                     existing.preRate = s.preRate;
+                    existing.marketType = s.marketType;
                 } else {
                     picks.unshift({
                         id: Date.now() + idx + 100,
                         date: today,
                         name: s.name,
                         reason: s.reason,
+                        marketType: s.marketType,
                         preRate: s.preRate,
                         result: 'pending'
                     });
@@ -930,23 +941,36 @@
             });
 
             savePicks(picks);
-            showToast('12/10 실전 예상체결 예시 3종목이 적용되었습니다!');
+            showToast('NXT 프리마켓 & KRX 장전 실전 예시 3종목이 적용되었습니다!');
         }
 
-        function getPreRateBadge(preRate) {
+        function getPreRateBadge(preRate, marketType = 'NXT') {
             if (preRate === '' || preRate === undefined || preRate === null || isNaN(preRate)) {
-                return `<span class="text-xs font-bold text-slate-400">08:55 예상 % 입력 시 자동 판독</span>`;
+                return `<span class="text-xs font-bold text-slate-400">장전 등락률 % 입력 시 자동 판독</span>`;
             }
-            if (preRate >= 2 && preRate <= 7) {
-                return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800">🟢 진입 후보 (+2~7% 최적)</span>`;
+            if (marketType === 'NXT') {
+                if (preRate >= 2.5 && preRate <= 8.5) {
+                    return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800">🔥 NXT 수급안착 (본장 2차 슈팅 후보)</span>`;
+                }
+                if (preRate > 8.5) {
+                    return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-amber-100 text-amber-900">⚠️ NXT 갭과열 (눌림목 확인 필수)</span>`;
+                }
+                if (preRate > 0 && preRate < 2.5) {
+                    return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-slate-200 text-slate-800">🟡 NXT 탐색구간 (08:30 이후 수급체크)</span>`;
+                }
+                return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-rose-100 text-rose-800">💧 NXT 매도우위 (패스 권장)</span>`;
+            } else {
+                if (preRate >= 2 && preRate <= 6.5) {
+                    return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800">🟢 KRX 최적 출발 (+2~6.5%)</span>`;
+                }
+                if (preRate > 6.5) {
+                    return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-amber-100 text-amber-900">⚠️ KRX 시초과열 (추격 금지)</span>`;
+                }
+                if (preRate > 0 && preRate < 2) {
+                    return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-slate-200 text-slate-800">🟡 약보합 출발 (거래량 확인)</span>`;
+                }
+                return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-rose-100 text-rose-800">💧 수급 약함 (패스 권장)</span>`;
             }
-            if (preRate > 7) {
-                return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-amber-100 text-amber-900">⚠️ 갭과열 주의 (추격 금지)</span>`;
-            }
-            if (preRate > 0 && preRate < 2) {
-                return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-slate-200 text-slate-800">🟡 약보합 출발 (거래량 확인)</span>`;
-            }
-            return `<span class="text-xs font-extrabold px-2.5 py-1 rounded-md bg-rose-100 text-rose-800">💧 수급 약함 (패스 권장)</span>`;
         }
 
         function deletePick(id) {
@@ -987,6 +1011,7 @@
                 const isWin = item.result === 'win';
                 const isLoss = item.result === 'loss';
                 const preRateVal = (item.preRate !== undefined && item.preRate !== null) ? item.preRate : '';
+                const mType = item.marketType || 'NXT';
 
                 return `
                     <div class="p-3.5 rounded-xl border ${isWin ? 'bg-rose-50 border-rose-300' : isLoss ? 'bg-blue-50 border-blue-300' : 'bg-white border-slate-300'} space-y-2.5 transition">
@@ -1000,16 +1025,20 @@
                             </button>
                         </div>
 
-                        <!-- 3단계: 08:55 예상체결가 등락률 입력 & 즉시 신호 판독 -->
+                        <!-- 3단계: NXT 프리마켓 / KRX 예상체결 등락률 입력 & 즉시 신호 판독 -->
                         <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                             <div class="flex items-center gap-1.5">
-                                <label class="text-xs font-extrabold text-slate-700">08:55 예상:</label>
-                                <input type="number" step="0.1" value="${preRateVal}" oninput="updatePreRate(${item.id}, this.value)" placeholder="예: 3.5"
+                                <button type="button" onclick="toggleMarketType(${item.id})"
+                                    class="text-xs font-extrabold px-2 py-1 rounded-md border transition ${mType === 'NXT' ? 'bg-purple-100 text-purple-900 border-purple-300' : 'bg-blue-100 text-blue-900 border-blue-300'}"
+                                    title="터치하여 NXT/KRX 전환">
+                                    ${mType === 'NXT' ? '🟣 NXT장' : '🔵 KRX전용'}
+                                </button>
+                                <input type="number" step="0.1" value="${preRateVal}" oninput="updatePreRate(${item.id}, this.value)" placeholder="등락%"
                                     class="w-20 px-2 py-1 rounded-md border border-slate-300 bg-white text-sm font-extrabold text-slate-900 text-right focus:outline-none focus:ring-2 focus:ring-emerald-500">
                                 <span class="text-xs font-extrabold text-slate-700">%</span>
                             </div>
                             <div id="preBadge_${item.id}">
-                                ${getPreRateBadge(preRateVal)}
+                                ${getPreRateBadge(preRateVal, mType)}
                             </div>
                         </div>
 
