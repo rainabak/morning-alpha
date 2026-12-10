@@ -309,110 +309,84 @@
 
         const ROUTINE_STEPS = [
             {
-                id: 'step1',
-                time: '08:00',
-                title: '밤사이 미국 증시에서 뛴 종목 보기',
-                desc: '나스닥 분위기 & 많이 오른 미국 대표주 1~2개 확인',
-                btnLabel: '🌎 해외증시 열기',
-                url: 'https://finance.naver.com/world/'
-            },
-            {
-                id: 'step2',
-                time: '08:15',
-                title: '오늘 아침 증권사 신규 리포트 훑기',
-                desc: '제목에 "신규" 또는 "목표가 상향" 붙은 종목 체크',
-                btnLabel: '📑 리포트 열기',
-                url: 'https://stock.naver.com/research/company'
-            },
-            {
-                id: 'step3',
-                time: '08:55',
-                title: '영웅문S# 예상체결가 최종 확인',
-                desc: '+2~6% 적당히 뜬 종목만 추리고 +12% 이상 급등 출발은 패스!',
-                btnLabel: '',
-                url: ''
-            }
-        ];
-
-        const REPORT_KEYWORDS = [
-            '신규', '반등', '턴어라운드', '상향', '사상 최대', '역대 최대',
-            '수주', '흑자전환', '급증', '호실적', '개화', '본격화', '수혜', '저평가'
-        ];
-
-        let selectedReason = '🇺🇸 미국장 테마';
-
-        function getTodayStr() {
-            const now = new Date();
-            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        }
-
-        // ==========================================
-        // 2. 시계 및 날짜 업데이트
-        // ==========================================
-        function updateDateTime() {
-            const now = new Date();
-            const days = ['일', '월', '화', '수', '목', '금', '토'];
-            document.getElementById('currentDateDisplay').textContent =
-                `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${days[now.getDay()]})`;
-            document.getElementById('clockDisplay').textContent =
-                `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-        }
-
-        // ==========================================
-        // 3. STEP 1: 체크리스트, 가이드 & 리포트 스캐너
-        // ==========================================
-        function toggleWorldGuide() {
-            const box = document.getElementById('worldGuideBox');
-            const reportBox = document.getElementById('reportGuideBox');
-            if (reportBox && !reportBox.classList.contains('hidden')) {
-                reportBox.classList.add('hidden');
-            }
-            box.classList.toggle('hidden');
-        }
-
-        function toggleReportGuide() {
-            const box = document.getElementById('reportGuideBox');
-            const worldBox = document.getElementById('worldGuideBox');
-            if (worldBox && !worldBox.classList.contains('hidden')) {
-                worldBox.classList.add('hidden');
-            }
-            box.classList.toggle('hidden');
-        }
-
-        // 네이버 증권 리포트 실시간 가져오기 (CORS 프록시 + EUC-KR 디코딩)
+        // 네이버 증권 & 한경컨센서스 리포트 실시간 가져오기 (4중 우회 연결)
         async function fetchLiveReports() {
             const btn = document.getElementById('fetchReportBtn');
             const resultContainer = document.getElementById('reportScanResults');
-            const targetUrl = 'https://finance.naver.com/research/company_list.naver';
+            const naverUrl = 'https://finance.naver.com/research/company_list.naver';
+            const hankyungRssUrl = 'https://consensus.hankyung.com/apps.analysis/analysis.list?skinType=business&sdate=' + getTodayStr() + '&edate=' + getTodayStr() + '&pagenum=80&order_type=&now_page=1';
 
             btn.disabled = true;
-            btn.innerHTML = '<span>⏳ 네이버 증권 리포트 읽어오는 중...</span>';
+            btn.innerHTML = '<span>⏳ 증권사 리포트 실시간 읽어오는 중...</span>';
             resultContainer.innerHTML = `
                 <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs font-bold text-indigo-800 text-center animate-pulse">
-                    실시간 리포트 목록을 불러와 키워드를 분석하고 있습니다...
+                    4개의 우회 경로로 오늘 리포트 목록을 불러오는 중입니다... (최대 5초 소요)
                 </div>
             `;
 
-            const proxies = [
-                `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-                `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+            const proxyGenerators = [
+                (url) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
+                (url) => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
+                (url) => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+                (url) => `https://thingproxy.freeboard.io/fetch/${url}`
             ];
 
             let htmlText = '';
-            for (const proxyUrl of proxies) {
+            let sourceType = 'naver';
+
+            // 1차 시도: 네이버 증권 리서치 페이지
+            for (const makeProxy of proxyGenerators) {
                 try {
-                    const response = await fetch(proxyUrl);
+                    const proxyUrl = makeProxy(naverUrl);
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 4500);
+
+                    const response = await fetch(proxyUrl, { signal: controller.signal });
+                    clearTimeout(timeoutId);
                     if (!response.ok) continue;
-                    const buffer = await response.arrayBuffer();
-                    // 네이버 금융 리포트는 EUC-KR 인코딩 사용
-                    const decoder = new TextDecoder('euc-kr');
-                    const decoded = decoder.decode(buffer);
-                    if (decoded && decoded.includes('table_1')) {
-                        htmlText = decoded;
-                        break;
+
+                    if (proxyUrl.includes('allorigins.win/get')) {
+                        const json = await response.json();
+                        if (json && json.contents && json.contents.includes('type_1')) {
+                            htmlText = json.contents;
+                            break;
+                        }
+                    } else {
+                        const buffer = await response.arrayBuffer();
+                        const decodedEuc = new TextDecoder('euc-kr').decode(buffer);
+                        const decodedUtf = new TextDecoder('utf-8').decode(buffer);
+                        if (decodedEuc.includes('type_1')) {
+                            htmlText = decodedEuc;
+                            break;
+                        } else if (decodedUtf.includes('type_1')) {
+                            htmlText = decodedUtf;
+                            break;
+                        }
                     }
                 } catch (e) {
-                    // 다음 프록시 시도
+                    // 다음 프록시로 자동 전환
+                }
+            }
+
+            // 2차 시도: 네이버가 막혔을 경우 한경컨센서스 리포트 페이지 우회
+            if (!htmlText) {
+                for (const makeProxy of proxyGenerators.slice(0, 2)) {
+                    try {
+                        const proxyUrl = makeProxy(hankyungRssUrl);
+                        const controller = new AbortController();
+                        const timeoutId = setTimeout(() => controller.abort(), 4500);
+                        const response = await fetch(proxyUrl, { signal: controller.signal });
+                        clearTimeout(timeoutId);
+                        if (!response.ok) continue;
+
+                        const buffer = await response.arrayBuffer();
+                        const decoded = new TextDecoder('euc-kr').decode(buffer);
+                        if (decoded && decoded.includes('table_style01')) {
+                            htmlText = decoded;
+                            sourceType = 'hankyung';
+                            break;
+                        }
+                    } catch (e) {}
                 }
             }
 
@@ -421,8 +395,9 @@
 
             if (!htmlText) {
                 resultContainer.innerHTML = `
-                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800 leading-relaxed">
-                        ⚠️ 일시적으로 자동 연결이 지연되었습니다. 위의 '📑 리포트 열기'를 누르시거나 아래 '수동 붙여넣기'를 이용해 주세요.
+                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-950 leading-relaxed space-y-1.5">
+                        <p>⚠️ 현재 네이버/한경 서버에서 외부 자동 수집을 일시 차단했습니다.</p>
+                        <p class="text-slate-700 font-medium">1) 위 <b>[📑 리포트 열기]</b> 터치 ➔ 2) 화면 전체 복사 후 <b>바로 아래 칸에 붙여넣기</b> 하시면 1초 만에 똑같이 추출됩니다!</p>
                     </div>
                 `;
                 return;
@@ -431,32 +406,59 @@
             try {
                 const parser = new DOMParser();
                 const doc = parser.parseFromString(htmlText, 'text/html');
-                const rows = doc.querySelectorAll('table.type_1 tr');
                 const allReports = [];
 
-                rows.forEach(tr => {
-                    const tds = tr.querySelectorAll('td');
-                    if (tds.length >= 5) {
-                        const stockName = tds[0].textContent.trim();
-                        const titleEl = tds[1].querySelector('a');
-                        const title = titleEl ? titleEl.textContent.trim() : tds[1].textContent.trim();
-                        const href = titleEl ? titleEl.getAttribute('href') : '';
-                        const broker = tds[2].textContent.trim();
-                        const date = tds[4].textContent.trim();
+                if (sourceType === 'naver') {
+                    const rows = doc.querySelectorAll('table.type_1 tr');
+                    rows.forEach(tr => {
+                        const tds = tr.querySelectorAll('td');
+                        if (tds.length >= 5) {
+                            const stockName = tds[0].textContent.trim();
+                            const titleEl = tds[1].querySelector('a');
+                            const title = titleEl ? titleEl.textContent.trim() : tds[1].textContent.trim();
+                            const href = titleEl ? titleEl.getAttribute('href') : '';
+                            const broker = tds[2].textContent.trim();
+                            const date = tds[4].textContent.trim();
 
-                        if (stockName && title) {
-                            const foundKeywords = REPORT_KEYWORDS.filter(kw => title.includes(kw));
-                            allReports.push({
-                                stock: stockName,
-                                title: title,
-                                link: href ? `https://finance.naver.com/research/${href}` : targetUrl,
-                                broker: broker,
-                                date: date,
-                                keywords: foundKeywords
-                            });
+                            if (stockName && title) {
+                                const foundKeywords = REPORT_KEYWORDS.filter(kw => title.includes(kw));
+                                allReports.push({
+                                    stock: stockName,
+                                    title: title,
+                                    link: href ? `https://finance.naver.com/research/${href}` : naverUrl,
+                                    broker: broker,
+                                    date: date,
+                                    keywords: foundKeywords
+                                });
+                            }
                         }
-                    }
-                });
+                    });
+                } else {
+                    const rows = doc.querySelectorAll('.table_style01 tbody tr');
+                    rows.forEach(tr => {
+                        const tds = tr.querySelectorAll('td');
+                        if (tds.length >= 5) {
+                            const date = tds[0].textContent.trim();
+                            const titleEl = tds[1].querySelector('a');
+                            const rawTitle = titleEl ? titleEl.textContent.trim() : tds[1].textContent.trim();
+                            const broker = tds[4].textContent.trim();
+                            const stockMatch = rawTitle.match(/^([가-힣a-zA-Z0-9&]+)\(/);
+                            const stockName = stockMatch ? stockMatch[1] : rawTitle.split(/\s+/)[0];
+
+                            if (stockName && rawTitle) {
+                                const foundKeywords = REPORT_KEYWORDS.filter(kw => rawTitle.includes(kw));
+                                allReports.push({
+                                    stock: stockName,
+                                    title: rawTitle,
+                                    link: 'https://consensus.hankyung.com/',
+                                    broker: broker,
+                                    date: date,
+                                    keywords: foundKeywords
+                                });
+                            }
+                        }
+                    });
+                }
 
                 const keywordMatches = allReports.filter(r => r.keywords.length > 0);
                 const latestTop5 = allReports.slice(0, 6);
@@ -491,7 +493,6 @@
                     `;
                 }
 
-                // 최신 리포트 전체 요약도 함께 표시
                 if (latestTop5.length > 0) {
                     htmlOut += `<div class="text-xs font-extrabold text-slate-700 pt-2">📰 방금 올라온 최신 리포트 (${latestTop5.length}건)</div>`;
                     htmlOut += latestTop5.map(m => `
