@@ -496,6 +496,101 @@
             'AMGN': { label: '바이오·비만', kr: ['알테오젠', '펩트론'] },
             'VRTX': { label: '신약바이오', kr: ['리가켐바이오', '알테오젠'] }
         };
+
+        // 한국 주요 종목 6자리 종목코드 사전 (m.stock.naver.com/domestic/stock/{코드}/total 직행용)
+        const KR_STOCK_CODES = {
+            '삼성전자': '005930', 'SK하이닉스': '000660', '한미반도체': '042700',
+            '이수페타시스': '007660', '가온칩스': '399720', '주성엔지니어링': '036930',
+            '원익IPS': '240810', '피에스케이': '319660', '에스앤에스텍': '101490',
+            '이오테크닉스': '039030', '파크시스템즈': '140860', '넥스틴': '348210',
+            '에이디테크놀로지': '200710', '텔레칩스': '054450', '제주반도체': '080220',
+            '심텍': '222800', '하나마이크론': '067310', '오픈엣지테크놀로지': '394280',
+            '파두': '440110', 'DB하이텍': '000990', '시지트로닉스': '429270',
+            '넥스트칩': '396270', '현대오토에버': '307950', '어보브반도체': '102120',
+            '리노공업': '058470', 'ISC': '095340', '솔브레인': '357780',
+            '동진쎄미켐': '005290', '에스피지': '058610', '한국피아이엠': '448900',
+            'LG이노텍': '011070', '비에이치': '090460', '매드업': '462870',
+            '나무가': '190510', '솔트룩스': '304100', '폴라리스오피스': '041020',
+            '코난테크놀로지': '402030', '지니언스': '263860', '안랩': '053800',
+            '파이오링크': '170790', '윈스': '136540', 'HD현대일렉트릭': '267260',
+            '대한전선': '001440', '미래컴퍼니': '049950', '큐렉소': '060280',
+            '알테오젠': '196170', '펩트론': '087010', '리가켐바이오': '141080',
+            '화천기공': '000850', '피앤에스로보틱스': '460940', 'LS에코에너지': '229640',
+            '일양약품': '007570', '노루홀딩스': '000320', '포스뱅크': '105760',
+            '우진아이엔에스': '010400', '노머스': '473980', '우리넷': '115440',
+            '남해화학': '025860', '동아지질': '028100', 'DRB동일': '004840',
+            '동일고무벨트': '163560', '케이쓰리아이': '431190', '이엠티': '232530',
+            '윙입푸드': '900340', '한국제지': '027970', '한신공영': '004960',
+            '금호전기': '001210', '동국제약': '086450', 'LG씨엔에스': '064400',
+            '클로봇': '466100', '씨피시스템': '413630', '필에너지': '378340',
+            '로보티즈': '108490', '레인보우로보틱스': '277810', '디앤디파마텍': '347850',
+            '코셈': '360350', '바이오플러스': '099430', '다날': '064260'
+        };
+
+        const STORAGE_KEY_CUSTOM_CODES = 'morning_alpha_stock_codes_v1';
+
+        function getCustomCodeCache() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_CUSTOM_CODES);
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveCustomCode(stockName, code) {
+            const cache = getCustomCodeCache();
+            cache[stockName] = code;
+            localStorage.setItem(STORAGE_KEY_CUSTOM_CODES, JSON.stringify(cache));
+        }
+
+        function resolveStockCode(stockName) {
+            const cleanName = stockName.replace(/\(.*?\)/g, '').trim();
+            if (KR_STOCK_CODES[cleanName]) return KR_STOCK_CODES[cleanName];
+            const cache = getCustomCodeCache();
+            if (cache[cleanName]) return cache[cleanName];
+            return null;
+        }
+
+        async function openNaverStockPage(stockName) {
+            const cleanName = stockName.replace(/\(.*?\)/g, '').trim();
+            const cachedCode = resolveStockCode(cleanName);
+
+            if (cachedCode) {
+                window.open(`https://m.stock.naver.com/domestic/stock/${cachedCode}/total?domesticStockExchange=KRX`, '_blank', 'noopener,noreferrer');
+                return;
+            }
+
+            // 사전에 없는 종목은 네이버 증권 자동완성 API로 6자리 종목코드를 조회해 직행 링크 오픈
+            const win = window.open('about:blank', '_blank');
+            try {
+                const acUrl = `https://ac.stock.naver.com/ac?q=${encodeURIComponent(cleanName)}&target=stock`;
+                const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(acUrl)}`;
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 3000);
+                const res = await fetch(proxyUrl, { signal: controller.signal });
+                clearTimeout(timer);
+
+                if (res.ok) {
+                    const data = await res.json();
+                    const parsed = JSON.parse(data.contents);
+                    const items = parsed.items || [];
+                    const exact = items.find(it => it.name === cleanName && /^\d{6}$/.test(it.code)) || items.find(it => /^\d{6}$/.test(it.code));
+                    if (exact && exact.code) {
+                        saveCustomCode(cleanName, exact.code);
+                        if (win) {
+                            win.location.href = `https://m.stock.naver.com/domestic/stock/${exact.code}/total?domesticStockExchange=KRX`;
+                        }
+                        return;
+                    }
+                }
+            } catch (e) {}
+
+            // 자동 조회 실패 시 네이버 모바일 검색으로 폴백
+            if (win) {
+                win.location.href = `https://m.search.naver.com/search.naver?query=${encodeURIComponent(cleanName + ' 주가')}`;
+            }
+        }
         let selectedReason = '🇺🇸 미국장 테마';
         let activeDateStr = ''; // 현재 화면에서 조회/기록 중인 날짜 (YYYYMMDD)
 
@@ -1820,10 +1915,10 @@
                             <div class="flex flex-wrap items-center gap-2 min-w-0">
                                 <span class="text-base font-extrabold text-slate-950">${escapeHtml(item.name)}</span>
                                 <span class="text-xs px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 font-bold">${escapeHtml(item.reason)}</span>
-                                <a href="https://m.stock.naver.com/search?q=${encodeURIComponent(item.name)}" target="_blank" rel="noopener noreferrer"
+                                <button type="button" onclick="openNaverStockPage('${escapeHtml(item.name).replace(/'/g, "\\'")}')"
                                    class="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-300 text-emerald-800 active:bg-emerald-100 transition">
                                     📈 네이버 확인하기 ↗
-                                </a>
+                                </button>
                             </div>
                             <button type="button" onclick="deletePick(${item.id})" class="px-2 py-1 text-slate-500 hover:text-slate-800 text-sm font-bold shrink-0" title="삭제">
                                 ✕
