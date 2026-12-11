@@ -342,9 +342,16 @@
                     <div id="ocrProgressBox" class="hidden text-xs font-bold text-emerald-800 bg-white p-2.5 rounded-lg border border-emerald-200"></div>
                 </div>
 
-                <div id="picksListContainer" class="space-y-2.5">
-                    <!-- JS 렌더링 -->
-                </div>
+                <!-- 담긴 종목 카드 목록 (개별 접기/펼치기 영역) -->
+                <details open class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden group/list">
+                    <summary class="px-3 py-2 text-xs font-extrabold text-slate-800 cursor-pointer list-none flex items-center justify-between bg-slate-100/80">
+                        <span>📋 담은 종목 리스트 (<b id="pickListInnerCount" class="text-blue-600">0</b>종목)</span>
+                        <span class="text-slate-500 text-[11px] group-open/list:rotate-180 transition-transform">▼</span>
+                    </summary>
+                    <div id="picksListContainer" class="p-2.5 space-y-2 border-t border-slate-200 bg-white">
+                        <!-- JS 렌더링 -->
+                    </div>
+                </details>
             </div>
 
             <!-- 날짜별 한 줄 복기 메모 & 과거 기록 바로가기 -->
@@ -1928,6 +1935,8 @@
             }
 
             document.getElementById('pickCountText').textContent = filteredPicks.length;
+            const innerCountEl = document.getElementById('pickListInnerCount');
+            if (innerCountEl) innerCountEl.textContent = filteredPicks.length;
             const container = document.getElementById('picksListContainer');
 
             renderRecordedDateChips();
