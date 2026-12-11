@@ -219,10 +219,7 @@
                     <span>2️⃣ 오늘 볼 종목 담기</span>
                     <span class="block text-xs font-medium text-slate-600 mt-0.5">미국에서 뛴 종목 버튼을 누르면 자동 추가!</span>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <span id="winRateBadge" class="text-xs font-extrabold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800">적중률 -%</span>
-                    <span class="text-slate-500 text-sm group-open:rotate-180 transition-transform">▼</span>
-                </div>
+                <span class="text-slate-500 text-sm group-open:rotate-180 transition-transform">▼</span>
             </summary>
             <div class="px-4 pb-4 sm:px-5 sm:pb-5 pt-3 border-t border-slate-200 space-y-4">
 
@@ -294,16 +291,29 @@
                     </div>
                 </div>
             </form>
+            </div>
+        </details>
+
+        <!-- STEP 3: 오늘 담은 종목 & 장전·복기 체크 (접기/펼치기 지원) -->
+        <details open class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
+            <summary class="p-4 sm:p-5 text-lg font-extrabold text-slate-900 cursor-pointer list-none flex items-center justify-between gap-2">
+                <div>
+                    <span>3️⃣ 오늘 담은 종목 (<b id="pickCountText" class="text-blue-600">0</b>개)</span>
+                    <span class="block text-xs font-medium text-slate-600 mt-0.5"><b id="listDateLabel" class="text-slate-900">오늘</b> 장전 수급 & 장 마감 복기</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="winRateBadge" class="text-xs font-extrabold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800">적중률 -%</span>
+                    <span class="text-slate-500 text-sm group-open:rotate-180 transition-transform">▼</span>
+                </div>
+            </summary>
+            <div class="px-4 pb-4 sm:px-5 sm:pb-5 pt-3 border-t border-slate-200 space-y-4">
 
             <!-- 담긴 종목 리스트 & 저녁 복기 버튼 -->
             <div class="space-y-3">
                 <div class="flex items-center justify-between gap-2 text-xs font-bold text-slate-600 px-1">
-                    <div class="flex items-center gap-2">
-                        <span><b id="listDateLabel" class="text-slate-900">오늘</b> 담은 종목 (<b id="pickCountText" class="text-blue-600">0</b>개)</span>
-                        <button type="button" onclick="copyTodayStockNames()" class="text-[11px] font-extrabold px-2 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 active:bg-blue-100 transition">
-                            📋 종목명 전체 복사
-                        </button>
-                    </div>
+                    <button type="button" onclick="copyTodayStockNames()" class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 active:bg-blue-100 transition">
+                        📋 종목명 전체 복사
+                    </button>
                     <button type="button" onclick="loadSamplePreCheck()" class="text-emerald-700 underline font-extrabold shrink-0">
                         🧪 예시 체험
                     </button>
@@ -364,7 +374,7 @@
             </div>
         </details>
 
-        <!-- STEP 3: 필요할 때만 펼쳐보는 보조 도구 (손절가 계산기 & 영웅문S# 팁) -->
+        <!-- STEP 4: 필요할 때만 펼쳐보는 보조 도구 (손절가 계산기 & 영웅문S# 팁) -->
         <details class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
             <summary class="p-4 text-base font-extrabold text-slate-900 cursor-pointer list-none flex items-center justify-between">
                 <span>🛠️ 손절가 계산기 & 영웅문S# 팁</span>
