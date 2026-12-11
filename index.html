@@ -97,11 +97,11 @@
                 </div>
                 <div class="space-y-2.5">
                     <p><b class="text-slate-950">① 상승률 (+3% ~ +5% 이상):</b> 엔비디아·메타·브로드컴·테슬라 같은 대형주가 밤사이 <b class="text-blue-700">+3% 이상</b> 올랐다면 강한 호재 신호입니다.</p>
-                    <p><b class="text-slate-950">② 시간외(After-Hours) 가격:</b> 정규장 마감 후(새벽 6시경) 실적 발표 등으로 <b class="text-blue-700">시간외에서 +5% 이상</b> 급등한 종목이 있으면 한국 수혜주가 바로 반응합니다.</p>
+                    <p><b class="text-slate-950">② 시간외(After-Hours) 가격:</b> 정규장 마감 후(새벽 6시경) 실적 발표 등으로 <b class="text-blue-700">시간외에서 +2% 이상</b> 강하게 반등한 종목만 의미가 있습니다. (지수 급락일 +0.5% 이하 찔끔 반등은 패스!)</p>
                     <p><b class="text-slate-950">③ 거래량 급증:</b> 평소 거래량의 <b class="text-blue-700">2배 이상</b> 터지면서 오르는 대장주가 보이면 아래 짝꿍 버튼을 바로 누르세요!</p>
                 </div>
                 <div class="p-3 rounded-lg bg-white border border-amber-200 text-xs font-bold text-slate-900">
-                    ⚡ 10초 요약: 대표 빅테크 중 ① +3~5% 이상 올랐거나 ② 시간외 급등한 종목 발견 ➔ 아래 2단계 짝꿍 버튼 터치!
+                    ⚡ 10초 요약: 지수 급락일(-3%↓)엔 반도체 짝꿍 패스! 지수 안정일 +3% 이상 상승 종목 발견 시 짝꿍 버튼 터치!
                 </div>
             </div>
 
@@ -129,7 +129,7 @@
                 </div>
                 <div class="space-y-2.5">
                     <p><b class="text-slate-950">① NXT 프리마켓 (08:00~08:50, 대형·주도주):</b> 실제 돈이 먼저 체결되는 장입니다. 8:30 이후 <b class="text-emerald-700">+3% ~ +8% 구간에서 거래대금이 실리며 고점을 안 깨고 버티면</b> 9시 본장 개장 시 기관 수급과 함께 2차 슈팅이 나옵니다.</p>
-                    <p><b class="text-slate-950">② NXT에서 윗꼬리 달고 밀린 종목:</b> 8:10에 +10% 떴다가 8:45에 +3%로 쭉 빠졌다면 프리마켓에서 이미 차익 매물이 나온 것이니 9시 추격 매수를 피하세요.</p>
+                    <p><b class="text-slate-950">② 마이너스(-) 출발 종목은 100% 패스:</b> 08:55 예상체결이나 시초가가 마이너스면 아무리 좋은 리포트가 있어도 당일은 매수 버튼을 끄고 관망합니다.</p>
                     <p><b class="text-slate-950">③ KRX 전용 중소형주 (08:55 예상체결):</b> NXT 거래가 안 되는 종목은 기존처럼 <b class="text-emerald-700">8:55 이후 예상체결 +2% ~ +6%</b> 구간이 가장 좋습니다.</p>
                 </div>
                 <div class="p-3 rounded-lg bg-white border border-emerald-200 text-xs font-bold text-slate-900">
@@ -150,7 +150,7 @@
                 </summary>
                 <div class="px-3.5 pb-4 pt-2.5 border-t border-amber-200 space-y-2.5 bg-white">
                     <p class="text-xs font-medium text-slate-600 leading-relaxed">
-                        네이버페이 증권 <b class="text-amber-900">필라델피아 반도체(.SOX)</b> 또는 <b class="text-amber-900">나스닥 구성종목</b> 화면을 전체 복사해 붙여넣으면, <b class="text-rose-700">정규장 +2.5% 이상</b> 또는 <b class="text-rose-700">시간외(After) +1.0% 이상</b> 뛴 핵심 종목만 압축해 보여줍니다.
+                        네이버페이 증권 <b class="text-amber-900">필라델피아 반도체(.SOX)</b> 또는 <b class="text-amber-900">나스닥 구성종목</b> 화면을 전체 복사해 붙여넣으면, <b class="text-rose-700">지수 급락 경보</b>와 <b class="text-rose-700">정규장 +2.5%↑ / 시간외 +2.0%↑</b> 진짜 강세 종목만 걸러냅니다.
                     </p>
                     <textarea id="nasdaqPasteInput" rows="3" placeholder="네이버페이 증권 해외증시 구성종목 전체 복사 내용을 붙여넣으세요..."
                         class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
@@ -716,7 +716,7 @@
             if (preBox) preBox.classList.toggle('hidden');
         }
 
-        // 네이버페이 증권 해외증시(정규장 등락률 + 시간외 After) 통합 자동 파싱
+        // 네이버페이 증권 해외증시(지수 급락 감지 + 정규장 등락률 + 시간외 After +2.0%↑ 정밀 필터)
         function scanNasdaqPaste() {
             const rawText = document.getElementById('nasdaqPasteInput').value.trim();
             const resultContainer = document.getElementById('nasdaqScanResults');
@@ -730,6 +730,18 @@
                 .split(/\r?\n/)
                 .map(l => l.trim())
                 .filter(l => l.length > 0);
+
+            // 1. 지수 급락 감지 (예: -433.2(4.69%) 또는 -4.69% / 나스닥 3.03% 밀려 등)
+            let indexDropAlert = '';
+            const indexHeaderMatch = rawText.match(/(필라델피아 반도체|나스닥 종합|S&P 500)[\s\S]{0,60}?-\d[\d,.]*\((\d+\.\d+)%\)/);
+            if (indexHeaderMatch && parseFloat(indexHeaderMatch[2]) >= 2.5) {
+                indexDropAlert = `${indexHeaderMatch[1]} -${indexHeaderMatch[2]}% 급락 마감`;
+            } else {
+                const negPctLine = lines.slice(0, 35).find(l => /^-\d+(\.\d+)?%$/.test(l) && parseFloat(l) <= -2.5);
+                if (negPctLine) {
+                    indexDropAlert = `미국 대표지수 ${negPctLine} 급락 마감`;
+                }
+            }
 
             const parsedStocks = [];
 
@@ -815,13 +827,13 @@
                 return;
             }
 
-            // 우선순위 점수 계산: 정규장 +2.5% 이상 또는 시간외(After) +1.0% 이상 (한국 핵심 짝꿍은 더 민감하게 포착)
+            // 정밀 필터: 정규장 +2.5% 이상 또는 시간외(After) +2.0% 이상 진짜 강한 반등만 인정! (노이즈 +0.4% 제외)
             const scored = parsedStocks.map(s => {
                 const reg = s.regularPct !== null ? s.regularPct : 0;
                 const aft = s.afterDiffPct !== null ? s.afterDiffPct : 0;
-                const isHotRegular = reg >= 2.5 || (s.pairInfo && reg >= 1.5);
-                const isHotAfter = aft >= 1.0 || (s.pairInfo && aft >= 0.3);
-                const score = Math.max(reg, aft * 2);
+                const isHotRegular = reg >= 2.5;
+                const isHotAfter = aft >= 2.0;
+                const score = Math.max(reg, aft);
                 return { ...s, isHotRegular, isHotAfter, score };
             });
 
@@ -830,10 +842,21 @@
                 .sort((a, b) => b.score - a.score)
                 .slice(0, 6);
 
-            let htmlOut = `
+            let htmlOut = '';
+
+            if (indexDropAlert) {
+                htmlOut += `
+                    <div class="p-3 rounded-xl bg-rose-600 text-white text-xs font-extrabold leading-relaxed shadow-xs">
+                        🚨 지수 급락 경보 (${escapeHtml(indexDropAlert)})<br>
+                        <span class="font-medium text-rose-100">간밤 미국 지수가 크게 빠져 국내 관련주도 시초가 갭하락 위험이 높습니다. 시간외 찔끔 반등(+1% 미만)은 모두 제외했습니다!</span>
+                    </div>
+                `;
+            }
+
+            htmlOut += `
                 <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-950 flex items-center justify-between">
-                    <span>📊 총 ${parsedStocks.length}개 스캔 완료</span>
-                    <span class="text-rose-700">핵심 반등·급등 후보 ${topMovers.length}개 압축</span>
+                    <span>📊 총 ${parsedStocks.length}개 정밀 분석</span>
+                    <span class="text-rose-700">진짜 강세(+2.5%↑ / After +2%↑) ${topMovers.length}개</span>
                 </div>
             `;
 
@@ -841,15 +864,15 @@
                 htmlOut += topMovers.map(s => {
                     const hasKr = s.pairInfo !== null;
                     const alreadyAdded = hasKr ? isStockAlreadyPicked(s.pairInfo.kr) : false;
-                    const regBadge = (s.regularPct !== null && s.regularPct > 0)
+                    const regBadge = (s.regularPct !== null && s.regularPct >= 2.5)
                         ? `<span class="text-xs font-extrabold px-2 py-0.5 rounded bg-rose-600 text-white">정규장 +${s.regularPct.toFixed(2)}%</span>`
                         : '';
-                    const aftBadge = (s.afterDiffPct !== null && s.afterDiffPct >= 0.3)
+                    const aftBadge = (s.afterDiffPct !== null && s.afterDiffPct >= 2.0)
                         ? `<span class="text-xs font-extrabold px-2 py-0.5 rounded bg-purple-600 text-white">After +${s.afterDiffPct.toFixed(2)}%</span>`
                         : '';
-                    const bestPctText = (s.regularPct !== null && s.regularPct >= 1.5)
+                    const bestPctText = (s.regularPct !== null && s.regularPct >= 2.5)
                         ? `정규장 +${s.regularPct.toFixed(1)}%`
-                        : `After +${(s.afterDiffPct || 0).toFixed(2)}%`;
+                        : `After +${(s.afterDiffPct || 0).toFixed(1)}%`;
 
                     return `
                         <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 space-y-2">
@@ -885,8 +908,8 @@
             } else {
                 htmlOut += `
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 leading-relaxed">
-                        😴 간밤 정규장(+2.5%↑)이나 시간외(+1%↑)에서 크게 뛴 특이 종목이 없는 차분한 장세입니다.<br>
-                        <span class="text-slate-500 font-medium">이런 날은 아래 <b>증권사 신규/상향 리포트</b> 종목 위주로 집중해 보세요!</span>
+                        🛡️ 정규장(+2.5%↑)이나 시간외(+2.0%↑)에서 강하게 치고 나간 미국 대장주가 없습니다.<br>
+                        <span class="text-slate-500 font-medium">오늘은 미국장 연동 매매는 쉬고, 아래 <b>증권사 개별 호재 리포트</b> 중 08:55 예상체결 플러스(+) 종목만 선별하세요!</span>
                     </div>
                 `;
             }
@@ -895,14 +918,14 @@
             saveDailyScanLog('us', rawText, topMovers.map(s => ({
                 krName: s.krName,
                 ticker: s.ticker,
-                pctLabel: (s.regularPct !== null && s.regularPct >= 1.5)
+                pctLabel: (s.regularPct !== null && s.regularPct >= 2.5)
                     ? `정규장 +${s.regularPct.toFixed(1)}%`
-                    : `After +${(s.afterDiffPct || 0).toFixed(2)}%`,
+                    : `After +${(s.afterDiffPct || 0).toFixed(1)}%`,
                 kr: s.pairInfo ? s.pairInfo.kr : []
             })));
 
             resultContainer.innerHTML = htmlOut;
-            showToast(`핵심 후보 ${topMovers.length}개 추출 및 자동 저장 완료!`);
+            showToast(indexDropAlert ? '🚨 지수 급락 경보! 방어 모드로 분석 완료' : `핵심 후보 ${topMovers.length}개 정밀 추출 완료!`);
         }
 
         function clearNasdaqScanner() {
