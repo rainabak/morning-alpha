@@ -359,6 +359,9 @@
                 <span>4️⃣ 이날의 한 줄 복기 메모</span>
                 <div class="flex items-center gap-2 shrink-0">
                     <span id="memoSavedStatus" class="text-xs font-bold text-emerald-600"></span>
+                    <button type="button" id="memoModeToggleBtn" onclick="event.preventDefault(); event.stopPropagation(); toggleMemoEditMode();" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-blue-100 active:bg-blue-200 text-blue-900 border border-blue-300 transition">
+                        ✏️ 수정
+                    </button>
                     <button type="button" onclick="event.preventDefault(); event.stopPropagation(); shareDailySummary();" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-800 active:bg-slate-900 text-white shadow-2xs transition">
                         📤 요약 공유
                     </button>
@@ -366,8 +369,14 @@
                 </div>
             </summary>
             <div class="px-4 pb-4 sm:px-5 sm:pb-5 pt-3 border-t border-slate-200 space-y-3">
-                <textarea id="dailyMemoInput" rows="2" oninput="saveDailyMemo()" placeholder="예: NXT에서 +5% 이상 수급 붙은 반도체 대장주가 본장에서도 가장 강했음..."
-                    class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-slate-900 leading-relaxed placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 overflow-hidden resize-none"></textarea>
+                <!-- 마크다운 렌더링 뷰 -->
+                <div id="dailyMemoPreview" onclick="enableMemoEditMode()"
+                    class="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50/80 text-xs text-slate-900 leading-relaxed space-y-1.5 cursor-pointer hover:border-blue-300 transition min-h-[56px]">
+                </div>
+
+                <!-- 마크다운 편집 입력창 -->
+                <textarea id="dailyMemoInput" rows="3" oninput="saveDailyMemo()" onblur="finishMemoEditMode()" placeholder="예: **핵심 교훈**\n- NXT에서 +5% 이상 수급 붙은 반도체 대장주가 본장에서도 가장 강했음..."
+                    class="hidden w-full p-3 rounded-xl border border-blue-400 bg-white text-xs font-medium text-slate-900 leading-relaxed placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 overflow-hidden resize-none"></textarea>
 
                 <!-- 기록이 남아있는 과거 날짜 빠른 이동 칩 -->
                 <div id="recordedDatesContainer" class="pt-1">
@@ -2008,14 +2017,94 @@
         }
 
         // ==========================================
-        // 5. 날짜별 한 줄 복기 메모 & 히스토리 칩
+        // 5. 날짜별 한 줄 복기 메모 & 히스토리 칩 (Markdown 지원)
         // ==========================================
+        let isMemoEditing = false;
+
         function getMemos() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY_MEMOS);
                 return raw ? JSON.parse(raw) : {};
             } catch (e) {
                 return {};
+            }
+        }
+
+        function formatInlineMarkdown(escapedLine) {
+            return escapedLine
+                .replace(/\*\*(.+?)\*\*/g, '<strong class="font-extrabold text-slate-950 bg-amber-100/70 px-1 rounded">$1</strong>')
+                .replace(/`(.+?)`/g, '<code class="px-1 py-0.5 rounded bg-slate-200 text-slate-900 font-mono text-[11px]">$1</code>');
+        }
+
+        function renderMarkdownMemoHtml(rawText) {
+            if (!rawText || !rawText.trim()) {
+                return `<p class="text-slate-400">터치하여 복기 메모를 입력하세요 (마크다운 **강조**, - 목록 지원)</p>`;
+            }
+            const lines = rawText.split(/\r?\n/);
+            return lines.map(line => {
+                const trimmed = line.trim();
+                if (!trimmed) return '<div class="h-1"></div>';
+                const escaped = escapeHtml(trimmed);
+
+                if (trimmed.startsWith('### ')) {
+                    return `<h4 class="text-xs font-extrabold text-blue-900 pt-1">${formatInlineMarkdown(escaped.slice(4))}</h4>`;
+                }
+                if (trimmed.startsWith('## ')) {
+                    return `<h3 class="text-sm font-extrabold text-slate-950 border-b border-slate-200 pb-0.5 pt-1">${formatInlineMarkdown(escaped.slice(3))}</h3>`;
+                }
+                if (trimmed.startsWith('# ')) {
+                    return `<h2 class="text-sm font-extrabold text-blue-950 border-b border-blue-200 pb-1 pt-1">${formatInlineMarkdown(escaped.slice(2))}</h2>`;
+                }
+                if (trimmed.startsWith('&gt; ') || trimmed.startsWith('> ')) {
+                    const quoteBody = escaped.replace(/^(&gt;|>)\s*/, '');
+                    return `<blockquote class="pl-2.5 border-l-3 border-blue-500 text-slate-700 bg-blue-50/60 py-1 pr-2 rounded-r">${formatInlineMarkdown(quoteBody)}</blockquote>`;
+                }
+                if (/^[-*•]\s+/.test(trimmed)) {
+                    const itemBody = escaped.replace(/^[-*•]\s+/, '');
+                    return `<div class="flex items-start gap-1.5 pl-1"><span class="text-blue-600 font-bold">•</span><span class="flex-1">${formatInlineMarkdown(itemBody)}</span></div>`;
+                }
+                if (/^\d+\)\s+/.test(trimmed) || /^\d+\.\s+/.test(trimmed)) {
+                    const numMatch = escaped.match(/^(\d+[).])\s+(.*)$/);
+                    if (numMatch) {
+                        return `<div class="flex items-start gap-1.5 pl-0.5"><span class="font-extrabold text-blue-700 shrink-0">${numMatch[1]}</span><span class="flex-1">${formatInlineMarkdown(numMatch[2])}</span></div>`;
+                    }
+                }
+                return `<p>${formatInlineMarkdown(escaped)}</p>`;
+            }).join('');
+        }
+
+        function enableMemoEditMode() {
+            isMemoEditing = true;
+            const previewEl = document.getElementById('dailyMemoPreview');
+            const inputEl = document.getElementById('dailyMemoInput');
+            const toggleBtn = document.getElementById('memoModeToggleBtn');
+            if (previewEl) previewEl.classList.add('hidden');
+            if (inputEl) {
+                inputEl.classList.remove('hidden');
+                autoResizeMemo(inputEl);
+                inputEl.focus();
+            }
+            if (toggleBtn) toggleBtn.textContent = '👀 완료';
+        }
+
+        function finishMemoEditMode() {
+            isMemoEditing = false;
+            const previewEl = document.getElementById('dailyMemoPreview');
+            const inputEl = document.getElementById('dailyMemoInput');
+            const toggleBtn = document.getElementById('memoModeToggleBtn');
+            if (inputEl && previewEl) {
+                previewEl.innerHTML = renderMarkdownMemoHtml(inputEl.value);
+                inputEl.classList.add('hidden');
+                previewEl.classList.remove('hidden');
+            }
+            if (toggleBtn) toggleBtn.textContent = '✏️ 수정';
+        }
+
+        function toggleMemoEditMode() {
+            if (isMemoEditing) {
+                finishMemoEditMode();
+            } else {
+                enableMemoEditMode();
             }
         }
 
@@ -2031,6 +2120,8 @@
                 delete memos[targetDate];
             }
             localStorage.setItem(STORAGE_KEY_MEMOS, JSON.stringify(memos));
+            const previewEl = document.getElementById('dailyMemoPreview');
+            if (previewEl) previewEl.innerHTML = renderMarkdownMemoHtml(val);
             const statusEl = document.getElementById('memoSavedStatus');
             if (statusEl) {
                 statusEl.textContent = '✓ 저장됨';
@@ -2043,17 +2134,23 @@
         function autoResizeMemo(el) {
             if (!el) return;
             el.style.height = 'auto';
-            el.style.height = Math.max(56, el.scrollHeight) + 'px';
+            el.style.height = Math.max(72, el.scrollHeight) + 'px';
         }
 
         function renderDailyMemo() {
             const targetDate = activeDateStr || getTodayStr();
             const memos = getMemos();
+            const memoText = memos[targetDate] || '';
             const memoInput = document.getElementById('dailyMemoInput');
+            const previewEl = document.getElementById('dailyMemoPreview');
             if (memoInput) {
-                memoInput.value = memos[targetDate] || '';
+                memoInput.value = memoText;
                 autoResizeMemo(memoInput);
             }
+            if (previewEl) {
+                previewEl.innerHTML = renderMarkdownMemoHtml(memoText);
+            }
+            finishMemoEditMode();
         }
 
         function shareDailySummary() {
