@@ -74,7 +74,7 @@
     <main class="max-w-lg mx-auto px-4 pt-4 space-y-5">
 
         <!-- STEP 1: 원터치 아침 루틴 (접기/펼치기 지원) -->
-        <details open class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
             <summary class="p-4 sm:p-5 text-lg font-extrabold text-slate-900 cursor-pointer list-none flex items-center justify-between">
                 <span id="step1SectionTitle">1️⃣ 아침 10분 스캔</span>
                 <span class="text-slate-500 text-sm group-open:rotate-180 transition-transform">▼</span>
@@ -197,7 +197,7 @@
                     <div id="reportScanResults" class="space-y-2"></div>
 
                     <!-- 만약 네트워크 차단 시 사용할 수동 복붙 예비창 -->
-                    <details open class="pt-2 border-t border-slate-100">
+                    <details class="pt-2 border-t border-slate-100">
                         <summary class="text-xs font-extrabold text-indigo-900 cursor-pointer py-1">📋 모바일 네이버 증권(stock.naver.com) 붙여넣기 스캔</summary>
                         <div class="pt-2 space-y-2">
                             <textarea id="reportPasteInput" rows="3" placeholder="모바일/PC 네이버 증권 리서치 페이지 내용을 전체 복사해서 여기에 붙여넣으세요..."
@@ -218,7 +218,7 @@
         </details>
 
         <!-- STEP 2: 3초 만에 오늘의 종목 담기 (접기/펼치기 지원) -->
-        <details open class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
             <summary class="p-4 sm:p-5 text-lg font-extrabold text-slate-900 cursor-pointer list-none flex items-center justify-between gap-2">
                 <div>
                     <span id="step2SectionTitle">2️⃣ 오늘 볼 종목 담기</span>
@@ -300,7 +300,7 @@
         </details>
 
         <!-- STEP 3: 오늘 담은 종목 & 장전·복기 체크 (접기/펼치기 지원) -->
-        <details open class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
             <summary class="p-4 sm:p-5 text-lg font-extrabold text-slate-900 cursor-pointer list-none flex items-center justify-between gap-2">
                 <div>
                     <span><span id="step3SectionPrefix">3️⃣ 오늘 담은 종목</span> (<b id="pickCountText" class="text-blue-600">0</b>개)</span>
@@ -350,7 +350,7 @@
                 </div>
 
                 <!-- 담긴 종목 카드 목록 (개별 접기/펼치기 영역) -->
-                <details open class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden group/list">
+                <details class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden group/list">
                     <summary class="px-3 py-2 text-xs font-extrabold text-slate-800 cursor-pointer list-none flex items-center justify-between bg-slate-100/80">
                         <span>📋 담은 종목 리스트 (<b id="pickListInnerCount" class="text-blue-600">0</b>종목)</span>
                         <span class="text-slate-500 text-[11px] group-open/list:rotate-180 transition-transform">▼</span>
@@ -364,7 +364,7 @@
         </details>
 
         <!-- STEP 4: 장 마감 복기 메모 & 과거 기록 바로가기 -->
-        <details open class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
             <summary class="p-4 sm:p-5 text-lg font-extrabold text-slate-900 cursor-pointer list-none flex items-center justify-between gap-2">
                 <span>4️⃣ 이날의 한 줄 복기 메모</span>
                 <div class="flex items-center gap-2 shrink-0">
