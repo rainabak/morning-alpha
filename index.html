@@ -6,6 +6,8 @@
     <title>모닝 알파 (Morning Alpha) - 주식 오전 실전 루틴 매니저</title>
     <!-- Tailwind CSS 로드 -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- OCR 이미지 텍스트 추출용 Tesseract.js 로드 -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <!-- Pretendard 폰트 로드 -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <style>
@@ -303,9 +305,25 @@
                         </button>
                     </div>
                     <button type="button" onclick="loadSamplePreCheck()" class="text-emerald-700 underline font-extrabold shrink-0">
-                        🧪 NXT·장전 예시 체험
+                        🧪 예시 체험
                     </button>
                 </div>
+
+                <!-- 📸 영웅문S# 관심종목 캡처 일괄 자동 입력 박스 -->
+                <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-emerald-950">📸 영웅문S# 캡처로 등락률·NXT 한 번에 자동 입력</span>
+                        <label for="htsScreenshotInput" class="cursor-pointer text-xs font-extrabold px-3 py-1.5 rounded-lg bg-emerald-600 active:bg-emerald-700 text-white shadow-2xs transition shrink-0">
+                            🖼️ 캡처 선택 (다중 가능)
+                        </label>
+                        <input type="file" id="htsScreenshotInput" accept="image/*" multiple onchange="processHtsScreenshots(this.files)" class="hidden">
+                    </div>
+                    <p class="text-[11px] font-medium text-slate-600 leading-snug">
+                        관심종목 화면을 캡처해 올리면 <b class="text-emerald-800">등락률(%)</b>과 <b class="text-purple-800">'NXT거래가능' 여부</b>까지 한 번에 자동 반영됩니다!
+                    </p>
+                    <div id="ocrProgressBox" class="hidden text-xs font-bold text-emerald-800 bg-white p-2.5 rounded-lg border border-emerald-200"></div>
+                </div>
+
                 <div id="picksListContainer" class="space-y-2.5">
                     <!-- JS 렌더링 -->
                 </div>
@@ -1648,6 +1666,118 @@
             showToast(`${filteredPicks.length}개 종목명 복사 완료: ${joinedNames}`);
         }
 
+        // 📸 영웅문S# 관심종목 캡처 OCR 일괄 분석 및 자동 입력
+        async function processHtsScreenshots(fileList) {
+            if (!fileList || fileList.length === 0) return;
+
+            const targetDate = activeDateStr || getTodayStr();
+            const allPicks = getPicks();
+            const dayPicks = allPicks.filter(p => p.date === targetDate);
+
+            if (dayPicks.length === 0) {
+                showToast('먼저 오늘 볼 종목을 담아주세요!');
+                document.getElementById('htsScreenshotInput').value = '';
+                return;
+            }
+
+            if (typeof Tesseract === 'undefined') {
+                showToast('이미지 인식 모듈 로딩 중입니다. 2초 후 다시 눌러주세요.');
+                return;
+            }
+
+            const progressBox = document.getElementById('ocrProgressBox');
+            progressBox.classList.remove('hidden');
+            progressBox.innerHTML = `⏳ 캡처 이미지 ${fileList.length}장 분석 중... (종목명 · 등락률 · NXT여부 인식 중)`;
+
+            try {
+                const worker = await Tesseract.createWorker('kor+eng');
+                let combinedLines = [];
+
+                for (let fIdx = 0; fIdx < fileList.length; fIdx++) {
+                    progressBox.innerHTML = `⏳ 이미지 ${fIdx + 1}/${fileList.length}장 글자 읽는 중...`;
+                    const ret = await worker.recognize(fileList[fIdx]);
+                    const lines = (ret.data.text || '')
+                        .split(/\r?\n/)
+                        .map(l => l.trim())
+                        .filter(l => l.length > 0);
+                    combinedLines = combinedLines.concat(lines);
+                }
+
+                await worker.terminate();
+
+                // 공백 제거 후 종목 매칭 도우미
+                const normalize = (str) => str.replace(/\s+/g, '').toUpperCase();
+                const fullNormalizedText = normalize(combinedLines.join('\n'));
+
+                let updatedCount = 0;
+                const matchedSummary = [];
+
+                const updatedAllPicks = allPicks.map(pick => {
+                    if (pick.date !== targetDate) return pick;
+
+                    const normName = normalize(pick.name);
+                    // OCR 텍스트 줄에서 해당 종목명이 포함된 줄 인덱스 찾기
+                    let foundLineIdx = -1;
+                    for (let i = 0; i < combinedLines.length; i++) {
+                        const normLine = normalize(combinedLines[i]);
+                        if (normLine.includes(normName) || (normName.length >= 4 && normLine.includes(normName.slice(0, 4)))) {
+                            foundLineIdx = i;
+                            break;
+                        }
+                    }
+
+                    if (foundLineIdx === -1) return pick;
+
+                    // 해당 줄과 바로 아래 2줄 범위에서 등락률(%)과 'NXT' 여부 추출
+                    const windowLines = combinedLines.slice(foundLineIdx, foundLineIdx + 3);
+                    const windowJoined = windowLines.join(' ');
+                    const windowNorm = normalize(windowJoined);
+
+                    // 등락률 패턴: -0.96%, +3.25%, 2.09% 등
+                    const pctMatches = windowJoined.match(/([+-]?\d+\.\d+)\s*%/g);
+                    let extractedRate = null;
+                    if (pctMatches && pctMatches.length > 0) {
+                        extractedRate = parseFloat(pctMatches[0].replace('%', '').trim());
+                    }
+
+                    // NXT거래가능 여부 확인
+                    const isNxt = windowNorm.includes('NXT');
+
+                    if (extractedRate !== null || isNxt) {
+                        updatedCount++;
+                        const nextMarket = isNxt ? 'NXT' : 'KRX';
+                        const nextRate = extractedRate !== null ? extractedRate : pick.preRate;
+                        matchedSummary.push(`${pick.name}(${nextRate !== null ? (nextRate > 0 ? '+' + nextRate : nextRate) + '%' : nextMarket})`);
+                        return {
+                            ...pick,
+                            marketType: nextMarket,
+                            preRate: nextRate
+                        };
+                    }
+
+                    return pick;
+                });
+
+                if (updatedCount > 0) {
+                    localStorage.setItem(STORAGE_KEY_PICKS, JSON.stringify(updatedAllPicks));
+                    renderPicks();
+                    progressBox.innerHTML = `
+                        <div class="text-emerald-900">✅ 총 <b>${updatedCount}개</b> 종목 자동 입력 완료!</div>
+                        <div class="text-[11px] text-slate-600 mt-1">${matchedSummary.join(', ')}</div>
+                    `;
+                    showToast(`${updatedCount}개 종목 등락률 · NXT 구분 자동 입력 완료!`);
+                } else {
+                    progressBox.innerHTML = `
+                        <div class="text-amber-800">⚠️ 일치하는 종목과 등락률(%)을 찾지 못했습니다. 글자가 선명하게 나온 캡처로 다시 시도해 주세요.</div>
+                    `;
+                }
+            } catch (err) {
+                progressBox.innerHTML = `<div class="text-rose-700">❌ 이미지 분석 중 오류가 발생했습니다. 다시 시도해 주세요.</div>`;
+            } finally {
+                document.getElementById('htsScreenshotInput').value = '';
+            }
+        }
+
         function renderPicks() {
             const allPicks = getPicks();
             const targetDate = activeDateStr || getTodayStr();
@@ -1690,6 +1820,10 @@
                             <div class="flex flex-wrap items-center gap-2 min-w-0">
                                 <span class="text-base font-extrabold text-slate-950">${escapeHtml(item.name)}</span>
                                 <span class="text-xs px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 font-bold">${escapeHtml(item.reason)}</span>
+                                <a href="https://m.stock.naver.com/search?q=${encodeURIComponent(item.name)}" target="_blank" rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-300 text-emerald-800 active:bg-emerald-100 transition">
+                                    📈 네이버 확인하기 ↗
+                                </a>
                             </div>
                             <button type="button" onclick="deletePick(${item.id})" class="px-2 py-1 text-slate-500 hover:text-slate-800 text-sm font-bold shrink-0" title="삭제">
                                 ✕
