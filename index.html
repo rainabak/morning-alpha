@@ -94,16 +94,20 @@
                 </div>
 
                 <!-- 클릭 시 펼쳐지는 '해외증시 보는 법' 가이드 박스 -->
+                <div id="worldGuideBox" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-300 space-y-3 text-sm text-slate-800 leading-relaxed">
+                    <div class="flex items-center justify-between border-b border-amber-200 pb-2">
+                        <span class="font-extrabold text-amber-950">🌎 해외증시(미국장) 핵심 3가지</span>
+                        <button type="button" onclick="toggleWorldGuide()" class="text-slate-600 font-bold px-2 py-0.5 bg-white rounded border border-amber-200">닫기 ✕</button>
+                    </div>
+                    <div class="space-y-2.5">
+                        <p><b class="text-slate-950">① 상승률 (+3% ~ +5% 이상):</b> 엔비디아·메타·브로드컴·테슬라 같은 대형주가 밤사이 <b class="text-blue-700">+3% 이상</b> 올랐다면 강한 호재 신호입니다.</p>
+                        <p><b class="text-slate-950">② 시간외(After-Hours) 가격:</b> 정규장 마감 후(새벽 6시경) 실적 발표 등으로 <b class="text-blue-700">시간외에서 +2% 이상</b> 강하게 반등한 종목만 의미가 있습니다. (지수 급락일 +0.5% 이하 찔끔 반등은 패스!)</p>
+                        <p><b class="text-slate-950">③ 거래량 급증:</b> 평소 거래량의 <b class="text-blue-700">2배 이상</b> 터지면서 오르는 대장주가 보이면 아래 짝꿍 버튼을 바로 누르세요!</p>
+                    </div>
+                    <div class="p-3 rounded-lg bg-white border border-amber-200 text-xs font-bold text-slate-900">
+                        ⚡ 10초 요약: 지수 급락일(-3%↓)엔 반도체 짝꿍 패스! 지수 안정일 +3% 이상 상승 종목 발견 시 짝꿍 버튼 터치!
+                    </div>
                 </div>
-                <div class="space-y-2.5">
-                    <p><b class="text-slate-950">① 상승률 (+3% ~ +5% 이상):</b> 엔비디아·메타·브로드컴·테슬라 같은 대형주가 밤사이 <b class="text-blue-700">+3% 이상</b> 올랐다면 강한 호재 신호입니다.</p>
-                    <p><b class="text-slate-950">② 시간외(After-Hours) 가격:</b> 정규장 마감 후(새벽 6시경) 실적 발표 등으로 <b class="text-blue-700">시간외에서 +2% 이상</b> 강하게 반등한 종목만 의미가 있습니다. (지수 급락일 +0.5% 이하 찔끔 반등은 패스!)</p>
-                    <p><b class="text-slate-950">③ 거래량 급증:</b> 평소 거래량의 <b class="text-blue-700">2배 이상</b> 터지면서 오르는 대장주가 보이면 아래 짝꿍 버튼을 바로 누르세요!</p>
-                </div>
-                <div class="p-3 rounded-lg bg-white border border-amber-200 text-xs font-bold text-slate-900">
-                    ⚡ 10초 요약: 지수 급락일(-3%↓)엔 반도체 짝꿍 패스! 지수 안정일 +3% 이상 상승 종목 발견 시 짝꿍 버튼 터치!
-                </div>
-            </div>
 
             <!-- 클릭 시 펼쳐지는 '리포트 보는 법' 가이드 박스 -->
             <div id="reportGuideBox" class="hidden p-4 rounded-xl bg-indigo-50 border border-indigo-300 space-y-3 text-sm text-slate-800 leading-relaxed">
@@ -291,9 +295,14 @@
 
             <!-- 담긴 종목 리스트 & 저녁 복기 버튼 -->
             <div class="space-y-3">
-                <div class="flex items-center justify-between text-xs font-bold text-slate-600 px-1">
-                    <span><b id="listDateLabel" class="text-slate-900">오늘</b> 담은 종목 (<b id="pickCountText" class="text-blue-600">0</b>개)</span>
-                    <button type="button" onclick="loadSamplePreCheck()" class="text-emerald-700 underline font-extrabold">
+                <div class="flex items-center justify-between gap-2 text-xs font-bold text-slate-600 px-1">
+                    <div class="flex items-center gap-2">
+                        <span><b id="listDateLabel" class="text-slate-900">오늘</b> 담은 종목 (<b id="pickCountText" class="text-blue-600">0</b>개)</span>
+                        <button type="button" onclick="copyTodayStockNames()" class="text-[11px] font-extrabold px-2 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 active:bg-blue-100 transition">
+                            📋 종목명 전체 복사
+                        </button>
+                    </div>
+                    <button type="button" onclick="loadSamplePreCheck()" class="text-emerald-700 underline font-extrabold shrink-0">
                         🧪 NXT·장전 예시 체험
                     </button>
                 </div>
@@ -1617,21 +1626,27 @@
             showToast('삭제되었습니다.');
         }
 
-        function renderPicks() {
-            const allPicks = getPicks();
+        function copyTodayStockNames() {
             const targetDate = activeDateStr || getTodayStr();
-            const filteredPicks = allPicks.filter(p => p.date === targetDate);
+            const filteredPicks = getPicks().filter(p => p.date === targetDate);
 
-            // 전체 적중률 계산
-            const evaluated = allPicks.filter(p => p.result === 'win' || p.result === 'loss');
-            const wins = evaluated.filter(p => p.result === 'win').length;
-            const winRateBadge = document.getElementById('winRateBadge');
-            if (evaluated.length > 0) {
-                const rate = Math.round((wins / evaluated.length) * 100);
-                winRateBadge.textContent = `적중률 ${rate}% (${wins}/${evaluated.length})`;
-            } else {
-                winRateBadge.textContent = `적중률 -%`;
+            if (filteredPicks.length === 0) {
+                showToast('복사할 종목이 아직 없습니다.');
+                return;
             }
+
+            // 화면 표시 순서(또는 등록 순)대로 종목명만 쉼표(', ')로 연결
+            const joinedNames = filteredPicks.map(p => p.name).join(', ');
+
+            const tempInput = document.createElement('textarea');
+            tempInput.value = joinedNames;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            showToast(`${filteredPicks.length}개 종목명 복사 완료: ${joinedNames}`);
+        }
 
             document.getElementById('pickCountText').textContent = filteredPicks.length;
             const container = document.getElementById('picksListContainer');
