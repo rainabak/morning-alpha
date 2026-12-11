@@ -1099,17 +1099,32 @@
                     });
                 }
 
-                const keywordMatches = allReports.filter(r => r.keywords.length > 0);
-                const latestTop5 = allReports.slice(0, 6);
+                // 현재 조회일(activeDateStr) 기준 당일 리포트만 필터링 (예: 26.12.11 또는 2026.12.11)
+                const targetStr = activeDateStr || getTodayStr();
+                const yyDot = `${targetStr.slice(2, 4)}.${targetStr.slice(4, 6)}.${targetStr.slice(6, 8)}`;
+                const yyyyDot = `${targetStr.slice(0, 4)}.${targetStr.slice(4, 6)}.${targetStr.slice(6, 8)}`;
+                const targetDateReports = allReports.filter(r => r.date.includes(yyDot) || r.date.includes(yyyyDot));
+                const baseReports = targetDateReports.length > 0 ? targetDateReports : allReports;
+
+                const keywordMatches = baseReports.filter(r => r.keywords.length > 0);
+                const latestTop5 = baseReports.slice(0, 6);
 
                 let htmlOut = '';
 
+                if (targetDateReports.length === 0 && allReports.length > 0) {
+                    htmlOut += `
+                        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900">
+                            ℹ️ ${yyyyDot} 날짜 리포트가 아직 올라오지 않아 최근 리포트 기준으로 표시합니다.
+                        </div>
+                    `;
+                }
+
                 if (keywordMatches.length > 0) {
-                    htmlOut += `<div class="text-xs font-extrabold text-indigo-800 pt-1">🎯 핵심 키워드 포착 (${keywordMatches.length}건)</div>`;
+                    htmlOut += `<div class="text-xs font-extrabold text-indigo-800 pt-1">🎯 ${yyyyDot} 핵심 키워드 포착 (${keywordMatches.length}건)</div>`;
                     htmlOut += keywordMatches.map(m => {
                         const alreadyAdded = isStockAlreadyPicked([m.stock]);
                         return `
-                            <div class="p-3 rounded-xl bg-indigo-50/80 border border-indigo-300 space-y-2">
+                            <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1.5">
                                 <div class="flex items-center justify-between gap-2">
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="text-sm font-extrabold text-slate-950">${escapeHtml(m.stock)}</span>
@@ -1118,7 +1133,7 @@
                                     </div>
                                     <button type="button" onclick="handleAddFromScanBtn(this, '📑 리포트(${escapeHtml(m.keywords[0])})', ['${escapeHtml(m.stock)}'])"
                                         class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg transition shrink-0 ${alreadyAdded ? 'bg-emerald-600 text-white' : 'bg-blue-600 active:bg-blue-700 text-white'}">
-                                        ${alreadyAdded ? '✓ 추가됨' : '+ 담기'}
+                                        ${alreadyAdded ? '✓ 추가됨' : '+ 종목 담기'}
                                     </button>
                                 </div>
                                 <a href="${m.link}" target="_blank" rel="noopener noreferrer" class="block text-xs font-bold text-slate-800 underline leading-snug">
@@ -1251,10 +1266,12 @@
 
                             let title = '';
                             let summary = '';
+                            let reportDate = '';
                             for (let back = 2; back <= 5; back++) {
                                 if (i - back >= 0) {
                                     const prev = lines[i - back];
                                     if (/^\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.?$/.test(prev)) {
+                                        reportDate = prev.replace(/\s+/g, '').replace(/\.$/, '');
                                         if (i - back - 1 >= 0) title = lines[i - back - 1];
                                         if (i - back + 1 < i - 1) summary = lines[i - back + 1];
                                         break;
@@ -1269,7 +1286,7 @@
                                 stock: stockName,
                                 title: title || summary.slice(0, 40),
                                 broker: '',
-                                reportDate: '',
+                                reportDate: reportDate,
                                 targetPrice: targetPrice && targetPrice !== '없음' ? targetPrice : '',
                                 keywords: foundKeywords
                             });
@@ -1278,9 +1295,16 @@
                 }
             }
 
-            // 키워드가 포함된 핵심 종목 필터링 (없으면 파싱된 전체 종목 최신순 표시)
-            const matchedBlocks = parsedBlocks.filter(b => b.keywords.length > 0);
-            const displayList = matchedBlocks.length > 0 ? matchedBlocks : parsedBlocks.slice(0, 12);
+            // 현재 조회일(activeDateStr) 날짜만 필터링 (예: 2026.12.11)
+            const targetStr = activeDateStr || getTodayStr();
+            const targetDotDate = `${targetStr.slice(0, 4)}.${targetStr.slice(4, 6)}.${targetStr.slice(6, 8)}`;
+            const targetDateBlocks = parsedBlocks.filter(b => b.reportDate === targetDotDate);
+            const isDateFiltered = targetDateBlocks.length > 0;
+            const scopedBlocks = isDateFiltered ? targetDateBlocks : parsedBlocks;
+
+            // 키워드가 포함된 핵심 종목 필터링 (없으면 해당 날짜 전체 종목 표시)
+            const matchedBlocks = scopedBlocks.filter(b => b.keywords.length > 0);
+            const displayList = matchedBlocks.length > 0 ? matchedBlocks : scopedBlocks.slice(0, 12);
 
             if (displayList.length === 0) {
                 resultContainer.innerHTML = `
@@ -1291,14 +1315,19 @@
                 return;
             }
 
+            const dateNoticeHtml = !isDateFiltered
+                ? `<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">ℹ️ 붙여넣은 텍스트에 ${targetDotDate} 날짜 리포트가 없어 전체 기간에서 추출했습니다.</div>`
+                : '';
+
             const headerTitle = matchedBlocks.length > 0
-                ? `🎯 핵심 키워드(반등·신규·수주·성장 등) 포착 (${matchedBlocks.length}건)`
-                : `📰 불러온 최신 종목 리포트 (${displayList.length}건)`;
+                ? `🎯 [${targetDotDate}] 핵심 키워드 포착 (${matchedBlocks.length}건)`
+                : `📰 [${targetDotDate}] 불러온 종목 리포트 (${displayList.length}건)`;
 
             resultContainer.innerHTML = `
+                ${dateNoticeHtml}
                 <div class="p-2 rounded-lg bg-indigo-50 border border-indigo-200 text-xs font-extrabold text-indigo-900 flex items-center justify-between">
                     <span>${headerTitle}</span>
-                    <span>총 ${parsedBlocks.length}종목 분석</span>
+                    <span>${isDateFiltered ? `당일 ${scopedBlocks.length}종목` : `총 ${parsedBlocks.length}종목`} 분석</span>
                 </div>
                 ${displayList.map(m => {
                     const alreadyAdded = isStockAlreadyPicked([m.stock]);
