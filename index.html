@@ -71,29 +71,29 @@
     <!-- 모바일 최적화 1단 컨테이너 -->
     <main class="max-w-lg mx-auto px-4 pt-4 space-y-5">
 
-        <!-- STEP 1: 원터치 아침 루틴 -->
-        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-lg font-extrabold text-slate-900">1️⃣ 아침 10분 스캔</h2>
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" onclick="toggleWorldGuide()" id="worldGuideBtn" class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 active:bg-amber-200 transition">
-                        💡 해외증시 보는 법
-                    </button>
-                    <button type="button" onclick="toggleReportGuide()" id="reportGuideBtn" class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-indigo-100 text-indigo-900 border border-indigo-300 active:bg-indigo-200 transition">
-                        📑 리포트 보는 법
-                    </button>
-                    <button type="button" onclick="togglePreGuide()" id="preGuideBtn" class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 active:bg-emerald-200 transition">
-                        📊 NXT·예상체결 법
-                    </button>
+        <!-- STEP 1: 원터치 아침 루틴 (접기/펼치기 지원) -->
+        <details open class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
+            <summary class="p-4 sm:p-5 text-lg font-extrabold text-slate-900 cursor-pointer list-none flex items-center justify-between">
+                <span>1️⃣ 아침 10분 스캔</span>
+                <span class="text-slate-500 text-sm group-open:rotate-180 transition-transform">▼</span>
+            </summary>
+            <div class="px-4 pb-4 sm:px-5 sm:pb-5 pt-3 border-t border-slate-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="toggleWorldGuide()" id="worldGuideBtn" class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 active:bg-amber-200 transition">
+                            💡 해외증시 보는 법
+                        </button>
+                        <button type="button" onclick="toggleReportGuide()" id="reportGuideBtn" class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-indigo-100 text-indigo-900 border border-indigo-300 active:bg-indigo-200 transition">
+                            📑 리포트 보는 법
+                        </button>
+                        <button type="button" onclick="togglePreGuide()" id="preGuideBtn" class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 active:bg-emerald-200 transition">
+                            📊 NXT·예상체결 법
+                        </button>
+                    </div>
                     <button type="button" onclick="resetTodayChecklist()" class="text-xs font-semibold text-slate-500 underline px-1 py-1">초기화</button>
                 </div>
-            </div>
 
-            <!-- 클릭 시 펼쳐지는 '해외증시 보는 법' 가이드 박스 -->
-            <div id="worldGuideBox" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-300 space-y-3 text-sm text-slate-800 leading-relaxed">
-                <div class="flex items-center justify-between border-b border-amber-200 pb-2">
-                    <span class="font-extrabold text-amber-950">🌎 해외증시 열었을 때 딱 3가지만!</span>
-                    <button type="button" onclick="toggleWorldGuide()" class="text-slate-600 font-bold px-2 py-0.5 bg-white rounded border border-amber-200">닫기 ✕</button>
+                <!-- 클릭 시 펼쳐지는 '해외증시 보는 법' 가이드 박스 -->
                 </div>
                 <div class="space-y-2.5">
                     <p><b class="text-slate-950">① 상승률 (+3% ~ +5% 이상):</b> 엔비디아·메타·브로드컴·테슬라 같은 대형주가 밤사이 <b class="text-blue-700">+3% 이상</b> 올랐다면 강한 호재 신호입니다.</p>
@@ -203,17 +203,22 @@
                     </details>
                 </div>
             </details>
-        </section>
-
-        <!-- STEP 2: 3초 만에 오늘의 종목 담기 -->
-        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
-            <div class="flex items-center justify-between gap-2">
-                <div>
-                    <h2 class="text-lg font-extrabold text-slate-900">2️⃣ 오늘 볼 종목 담기</h2>
-                    <p class="text-xs font-medium text-slate-600 mt-0.5">미국에서 뛴 종목 버튼을 누르면 자동 추가!</p>
-                </div>
-                <span id="winRateBadge" class="text-xs font-extrabold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">적중률 -%</span>
             </div>
+        </details>
+
+        <!-- STEP 2: 3초 만에 오늘의 종목 담기 (접기/펼치기 지원) -->
+        <details open class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
+            <summary class="p-4 sm:p-5 text-lg font-extrabold text-slate-900 cursor-pointer list-none flex items-center justify-between gap-2">
+                <div>
+                    <span>2️⃣ 오늘 볼 종목 담기</span>
+                    <span class="block text-xs font-medium text-slate-600 mt-0.5">미국에서 뛴 종목 버튼을 누르면 자동 추가!</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="winRateBadge" class="text-xs font-extrabold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800">적중률 -%</span>
+                    <span class="text-slate-500 text-sm group-open:rotate-180 transition-transform">▼</span>
+                </div>
+            </summary>
+            <div class="px-4 pb-4 sm:px-5 sm:pb-5 pt-3 border-t border-slate-200 space-y-4">
 
             <!-- 초간단 입력 폼 -->
             <form id="pickForm" class="space-y-3.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
@@ -321,7 +326,8 @@
                     <!-- JS 렌더링 -->
                 </div>
             </div>
-        </section>
+            </div>
+        </details>
 
         <!-- STEP 3: 필요할 때만 펼쳐보는 보조 도구 (손절가 계산기 & 영웅문S# 팁) -->
         <details class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
