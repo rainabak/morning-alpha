@@ -350,25 +350,24 @@
                     </div>
                 </details>
             </div>
+            </div>
+        </details>
 
-            <!-- 날짜별 한 줄 복기 메모 & 과거 기록 바로가기 -->
-            <div class="pt-3 border-t border-slate-200 space-y-2.5">
-                <details open class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden group/memo">
-                    <summary class="px-3 py-2 text-xs font-extrabold text-slate-800 cursor-pointer list-none flex items-center justify-between bg-slate-100/80 gap-2">
-                        <span>📝 이날의 한 줄 복기 메모 (자동 저장)</span>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <span id="memoSavedStatus" class="text-[11px] font-bold text-emerald-600"></span>
-                            <button type="button" onclick="event.preventDefault(); event.stopPropagation(); shareDailySummary();" class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-slate-800 active:bg-slate-900 text-white shadow-2xs transition">
-                                📤 공유
-                            </button>
-                            <span class="text-slate-500 text-[11px] group-open/memo:rotate-180 transition-transform">▼</span>
-                        </div>
-                    </summary>
-                    <div class="p-2.5 border-t border-slate-200 bg-white">
-                        <textarea id="dailyMemoInput" rows="2" oninput="saveDailyMemo()" placeholder="예: NXT에서 +5% 이상 수급 붙은 반도체 대장주가 본장에서도 가장 강했음..."
-                            class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-slate-900 leading-relaxed placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 overflow-hidden resize-none"></textarea>
-                    </div>
-                </details>
+        <!-- STEP 4: 장 마감 복기 메모 & 과거 기록 바로가기 -->
+        <details open class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
+            <summary class="p-4 sm:p-5 text-lg font-extrabold text-slate-900 cursor-pointer list-none flex items-center justify-between gap-2">
+                <span>4️⃣ 이날의 한 줄 복기 메모</span>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="memoSavedStatus" class="text-xs font-bold text-emerald-600"></span>
+                    <button type="button" onclick="event.preventDefault(); event.stopPropagation(); shareDailySummary();" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-800 active:bg-slate-900 text-white shadow-2xs transition">
+                        📤 요약 공유
+                    </button>
+                    <span class="text-slate-500 text-sm group-open:rotate-180 transition-transform">▼</span>
+                </div>
+            </summary>
+            <div class="px-4 pb-4 sm:px-5 sm:pb-5 pt-3 border-t border-slate-200 space-y-3">
+                <textarea id="dailyMemoInput" rows="2" oninput="saveDailyMemo()" placeholder="예: NXT에서 +5% 이상 수급 붙은 반도체 대장주가 본장에서도 가장 강했음..."
+                    class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-slate-900 leading-relaxed placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 overflow-hidden resize-none"></textarea>
 
                 <!-- 기록이 남아있는 과거 날짜 빠른 이동 칩 -->
                 <div id="recordedDatesContainer" class="pt-1">
@@ -376,17 +375,16 @@
                 </div>
 
                 <!-- 날짜별 저장된 해외증시·리포트 분석 스냅샷 복기 박스 -->
-                <div id="savedAnalysisLogContainer" class="pt-2">
+                <div id="savedAnalysisLogContainer" class="pt-1">
                     <!-- JS 렌더링 -->
                 </div>
             </div>
-            </div>
         </details>
 
-        <!-- STEP 4: 필요할 때만 펼쳐보는 보조 도구 (손절가 계산기 & 영웅문S# 팁) -->
+        <!-- STEP 5: 필요할 때만 펼쳐보는 보조 도구 (손절가 계산기 & 영웅문S# 팁) -->
         <details class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
             <summary class="p-4 text-base font-extrabold text-slate-900 cursor-pointer list-none flex items-center justify-between">
-                <span>🛠️ 손절가 계산기 & 영웅문S# 팁</span>
+                <span>5️⃣ 손절가 계산기 & 영웅문S# 팁</span>
                 <span class="text-slate-500 text-sm group-open:rotate-180 transition-transform">▼</span>
             </summary>
             <div class="px-4 pb-5 pt-3 border-t border-slate-200 space-y-5">
