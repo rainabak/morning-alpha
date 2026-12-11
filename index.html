@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -478,6 +479,7 @@
         ];
 
         const REPORT_KEYWORDS = ['신규', '반등', '턴어라운드', '상향', '사상 최대', '수주', '최대 실적', '급증', '본격화', '수혜', '재평가', '성장', '확대'];
+        const EXCLUDE_BROKERS = ['서울평가정보', 'NICE평가정보', '한국기업데이터', '나이스디앤비', '이크레더블'];
         const US_TO_KR_MAP = {
             'NVDA': { label: 'AI반도체', kr: ['SK하이닉스', '한미반도체'] },
             'AVGO': { label: 'AI칩·기판', kr: ['이수페타시스', '가온칩스'] },
@@ -1205,7 +1207,8 @@
                             const broker = tds[2].textContent.trim();
                             const date = tds[4].textContent.trim();
 
-                            if (stockName && title) {
+                            const isTechEval = EXCLUDE_BROKERS.some(ex => broker.includes(ex));
+                            if (stockName && title && !isTechEval) {
                                 const foundKeywords = REPORT_KEYWORDS.filter(kw => title.includes(kw));
                                 allReports.push({
                                     stock: stockName,
@@ -1382,7 +1385,8 @@
                 }
 
                 if (stockName && title) {
-                    const isExcluded = EXCLUDE_LABELS.includes(stockName) || broker === '코인투자' || stockName.length > 18 || stockName.includes('조회') || stockName.includes(' ');
+                    const isTechEval = EXCLUDE_BROKERS.some(ex => broker.includes(ex));
+                    const isExcluded = EXCLUDE_LABELS.includes(stockName) || broker === '코인투자' || isTechEval || stockName.length > 18 || stockName.includes('조회') || stockName.includes(' ');
                     if (!isExcluded) {
                         const combinedText = `${stockName} ${title}`;
                         const foundKeywords = REPORT_KEYWORDS.filter(kw => combinedText.includes(kw));
@@ -2238,3 +2242,5 @@
     </script>
 </body>
 </html>
+
+```
