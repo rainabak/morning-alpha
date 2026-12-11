@@ -314,9 +314,6 @@
                     <button type="button" onclick="copyTodayStockNames()" class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 active:bg-blue-100 transition">
                         📋 종목명 전체 복사
                     </button>
-                    <button type="button" onclick="loadSamplePreCheck()" class="text-emerald-700 underline font-extrabold shrink-0">
-                        🧪 예시 체험
-                    </button>
                 </div>
 
                 <!-- 📸 영웅문S# 관심종목 캡처 일괄 자동 입력 박스 -->
@@ -356,17 +353,22 @@
 
             <!-- 날짜별 한 줄 복기 메모 & 과거 기록 바로가기 -->
             <div class="pt-3 border-t border-slate-200 space-y-2.5">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-extrabold text-slate-800">📝 이날의 한 줄 복기 메모 (자동 저장)</span>
-                    <div class="flex items-center gap-2">
-                        <span id="memoSavedStatus" class="text-[11px] font-bold text-emerald-600"></span>
-                        <button type="button" onclick="shareDailySummary()" class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-slate-800 active:bg-slate-900 text-white shadow-2xs transition">
-                            📤 이날 기록 공유
-                        </button>
+                <details open class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden group/memo">
+                    <summary class="px-3 py-2 text-xs font-extrabold text-slate-800 cursor-pointer list-none flex items-center justify-between bg-slate-100/80 gap-2">
+                        <span>📝 이날의 한 줄 복기 메모 (자동 저장)</span>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span id="memoSavedStatus" class="text-[11px] font-bold text-emerald-600"></span>
+                            <button type="button" onclick="event.preventDefault(); event.stopPropagation(); shareDailySummary();" class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-slate-800 active:bg-slate-900 text-white shadow-2xs transition">
+                                📤 공유
+                            </button>
+                            <span class="text-slate-500 text-[11px] group-open/memo:rotate-180 transition-transform">▼</span>
+                        </div>
+                    </summary>
+                    <div class="p-2.5 border-t border-slate-200 bg-white">
+                        <textarea id="dailyMemoInput" rows="2" oninput="saveDailyMemo()" placeholder="예: NXT에서 +5% 이상 수급 붙은 반도체 대장주가 본장에서도 가장 강했음..."
+                            class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-slate-900 leading-relaxed placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 overflow-hidden resize-none"></textarea>
                     </div>
-                </div>
-                <textarea id="dailyMemoInput" rows="2" oninput="saveDailyMemo()" placeholder="예: NXT에서 +5% 이상 수급 붙은 반도체 대장주가 본장에서도 가장 강했음..."
-                    class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </details>
 
                 <!-- 기록이 남아있는 과거 날짜 빠른 이동 칩 -->
                 <div id="recordedDatesContainer" class="pt-1">
@@ -1777,22 +1779,6 @@
             }
         }
 
-        function loadSamplePreCheck() {
-            const targetDate = activeDateStr || getTodayStr();
-            const picks = getPicks();
-            const samples = [
-                { id: Date.now() + 1, date: targetDate, name: '삼성전자(NXT예시)', reason: '🇺🇸 마이크론 뜀', marketType: 'NXT', nxtRate: 4.2, krxRate: 3.8, preRate: 3.8, result: 'pending' },
-                { id: Date.now() + 2, date: targetDate, name: 'LG씨엔에스(KRX예시)', reason: '📑 목표가 상향', marketType: 'KRX', nxtRate: null, krxRate: 3.1, preRate: 3.1, result: 'pending' },
-                { id: Date.now() + 3, date: targetDate, name: '과열종목(패스예시)', reason: '📰 급등 테마', marketType: 'NXT', nxtRate: 13.5, krxRate: 11.2, preRate: 11.2, result: 'pending' }
-            ];
-            samples.forEach(s => {
-                if (!picks.some(p => p.date === targetDate && p.name === s.name)) {
-                    picks.unshift(s);
-                }
-            });
-            savePicks(picks);
-            showToast('NXT · KRX 장전 판독 예시 3종목이 등록되었습니다!');
-        }
         // 📸 영웅문S# 관심종목 캡처 OCR 일괄 분석 및 자동 입력 (captureMode: 'NXT' | 'KRX')
         async function processHtsScreenshots(fileList, captureMode = 'KRX') {
             if (!fileList || fileList.length === 0) return;
@@ -2037,7 +2023,9 @@
 
         function saveDailyMemo() {
             const targetDate = activeDateStr || getTodayStr();
-            const val = document.getElementById('dailyMemoInput').value;
+            const memoEl = document.getElementById('dailyMemoInput');
+            autoResizeMemo(memoEl);
+            const val = memoEl.value;
             const memos = getMemos();
             if (val.trim()) {
                 memos[targetDate] = val;
@@ -2054,12 +2042,19 @@
             renderRecordedDateChips();
         }
 
+        function autoResizeMemo(el) {
+            if (!el) return;
+            el.style.height = 'auto';
+            el.style.height = Math.max(56, el.scrollHeight) + 'px';
+        }
+
         function renderDailyMemo() {
             const targetDate = activeDateStr || getTodayStr();
             const memos = getMemos();
             const memoInput = document.getElementById('dailyMemoInput');
             if (memoInput) {
                 memoInput.value = memos[targetDate] || '';
+                autoResizeMemo(memoInput);
             }
         }
 
