@@ -1648,6 +1648,22 @@
             showToast(`${filteredPicks.length}개 종목명 복사 완료: ${joinedNames}`);
         }
 
+        function renderPicks() {
+            const allPicks = getPicks();
+            const targetDate = activeDateStr || getTodayStr();
+            const filteredPicks = allPicks.filter(p => p.date === targetDate);
+
+            // 전체 누적 적중률 계산
+            const finished = allPicks.filter(p => p.result === 'win' || p.result === 'loss');
+            const wins = allPicks.filter(p => p.result === 'win');
+            const badge = document.getElementById('winRateBadge');
+            if (finished.length > 0) {
+                const rate = Math.round((wins.length / finished.length) * 100);
+                badge.textContent = `누적 적중 ${rate}% (${wins.length}/${finished.length})`;
+            } else {
+                badge.textContent = `적중률 -%`;
+            }
+
             document.getElementById('pickCountText').textContent = filteredPicks.length;
             const container = document.getElementById('picksListContainer');
 
