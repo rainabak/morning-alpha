@@ -109,10 +109,10 @@
                     <div class="space-y-2.5">
                         <p><b class="text-slate-950">① 상승률 (+3% ~ +5% 이상):</b> 엔비디아·메타·브로드컴·테슬라 같은 대형주가 밤사이 <b class="text-blue-700">+3% 이상</b> 올랐다면 강한 호재 신호입니다.</p>
                         <p><b class="text-slate-950">② 시간외(After-Hours) 가격:</b> 정규장 마감 후(새벽 6시경) 실적 발표 등으로 <b class="text-blue-700">시간외에서 +2% 이상</b> 강하게 반등한 종목만 의미가 있습니다. (지수 급락일 +0.5% 이하 찔끔 반등은 패스!)</p>
-                        <p><b class="text-slate-950">③ 거래량 급증:</b> 평소 거래량의 <b class="text-blue-700">2배 이상</b> 터지면서 오르는 대장주가 보이면 아래 짝꿍 버튼을 바로 누르세요!</p>
+                        <p><b class="text-slate-950">③ HOT 미국 테마 & AI 시황:</b> 영웅문S#의 <b class="text-blue-700">오늘의 HOT했던 미국 테마</b>(예: 자동차 및 부품, 유틸리티 등)와 3대 지수 마감 시황을 붙여넣거나 캡처하면 한국 방어 섹터 짝꿍을 바로 뽑아줍니다!</p>
                     </div>
                     <div class="p-3 rounded-lg bg-white border border-amber-200 text-xs font-bold text-slate-900">
-                        ⚡ 10초 요약: 지수 급락일(-3%↓)엔 반도체 짝꿍 패스! 지수 안정일 +3% 이상 상승 종목 발견 시 짝꿍 버튼 터치!
+                        ⚡ 10초 요약: 지수 급락일(-3%↓)엔 반도체 짝꿍 패스! 지수 약세일(-1%대)엔 HOT 테마 1위 섹터로 피신!
                     </div>
                 </div>
 
@@ -153,21 +153,28 @@
                 <!-- JS 렌더링 -->
             </div>
 
-            <!-- 🌎 미국 증시(정규장 + 시간외) 붙여넣기 자동 분석기 (기본값: 접힘) -->
+            <!-- 🌎 미국 증시(정규장 + 시간외 + AI 시황·HOT 테마) 자동 분석기 (기본값: 접힘) -->
             <details class="rounded-xl border border-amber-200 bg-amber-50/70 group overflow-hidden">
                 <summary class="p-3.5 text-sm font-extrabold text-amber-950 cursor-pointer list-none flex items-center justify-between">
-                    <span>🌎 미국 증시 붙여넣기 자동 분석기 (정규장 + 시간외)</span>
+                    <span>🌎 미국 증시 · AI시황 · HOT테마 자동 분석기</span>
                     <span class="text-amber-700 text-xs font-bold group-open:rotate-180 transition-transform">▼</span>
                 </summary>
                 <div class="px-3.5 pb-4 pt-2.5 border-t border-amber-200 space-y-2.5 bg-white">
                     <p class="text-xs font-medium text-slate-600 leading-relaxed">
-                        네이버페이 증권 <b class="text-amber-900">필라델피아 반도체(.SOX)</b> 또는 <b class="text-amber-900">나스닥 구성종목</b> 화면을 전체 복사해 붙여넣으면, <b class="text-rose-700">지수 급락 경보</b>와 <b class="text-rose-700">정규장 +2.5%↑ / 시간외 +2.0%↑</b> 진짜 강세 종목만 걸러냅니다.
+                        네이버페이 증권(<b class="text-amber-900">.SOX/나스닥</b>) 또는 영웅문S# <b class="text-amber-900">AI 시황 요약 · HOT 미국 테마</b>를 복사해 붙여넣거나 스크린샷을 올리면, <b class="text-rose-700">3대 지수 분위기 + HOT 테마 1~3위 + 주도주 짝꿍</b>을 자동 추출합니다.
                     </p>
-                    <textarea id="nasdaqPasteInput" rows="3" placeholder="네이버페이 증권 해외증시 구성종목 전체 복사 내용을 붙여넣으세요..."
+                    <div class="flex items-center gap-2">
+                        <label for="usThemeScreenshotInput" class="flex-1 cursor-pointer text-center py-2 px-3 rounded-xl bg-amber-100 active:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-extrabold transition">
+                            📸 영웅문S# AI시황·HOT테마 캡처 올리기
+                        </label>
+                        <input type="file" id="usThemeScreenshotInput" accept="image/*" multiple onchange="processUsThemeScreenshots(this.files)" class="hidden">
+                    </div>
+                    <div id="usOcrProgressBox" class="hidden text-xs font-bold text-amber-900 bg-amber-50 p-2 rounded-lg border border-amber-200"></div>
+                    <textarea id="nasdaqPasteInput" rows="3" placeholder="네이버페이 증권 해외증시 또는 영웅문S# AI시황·HOT테마 텍스트를 붙여넣으세요..."
                         class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
                     <div class="flex gap-2">
                         <button type="button" onclick="scanNasdaqPaste()" class="flex-1 py-2.5 rounded-xl bg-amber-600 active:bg-amber-700 text-white text-xs font-extrabold shadow-2xs">
-                            ⚡ 정규장·시간외 급등 TOP 종목 뽑기
+                            ⚡ 지수시황 · HOT테마 · 주도주 뽑기
                         </button>
                         <button type="button" onclick="clearNasdaqScanner()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-100 text-slate-700 text-xs font-bold">
                             지우기
@@ -222,7 +229,7 @@
             <summary class="p-4 sm:p-5 text-lg font-extrabold text-slate-900 cursor-pointer list-none flex items-center justify-between gap-2">
                 <div>
                     <span id="step2SectionTitle">2️⃣ 오늘 볼 종목 담기</span>
-                    <span id="step2SectionSub" class="block text-xs font-medium text-slate-600 mt-0.5">미국에서 뛴 종목 버튼을 누르면 자동 추가!</span>
+                    <span id="step2SectionSub" class="block text-xs font-medium text-slate-600 mt-0.5">미국에서 뛴 종목·테마 버튼을 누르면 자동 추가!</span>
                 </div>
                 <span class="text-slate-500 text-sm group-open:rotate-180 transition-transform">▼</span>
             </summary>
@@ -230,9 +237,9 @@
 
             <!-- 초간단 입력 폼 -->
             <form id="pickForm" class="space-y-3.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-                <!-- 간밤 미국 대장주 원터치 자동 등록 버튼 (10개 섹터) -->
+                <!-- 간밤 미국 대장주·HOT테마 원터치 자동 등록 버튼 (11개 섹터) -->
                 <div>
-                    <span class="block text-xs font-bold text-slate-700 mb-2">⚡ 간밤 미국장에서 뛴 종목 터치 (한국 짝꿍 자동 등록):</span>
+                    <span class="block text-xs font-bold text-slate-700 mb-2">⚡ 간밤 미국장에서 뛴 종목·테마 터치 (한국 짝꿍 자동 등록):</span>
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button" onclick="quickAddPair('엔비디아 뜀 ➔ AI반도체', ['SK하이닉스', '한미반도체'])" class="text-left p-2.5 rounded-xl border border-slate-300 bg-white active:bg-blue-50 active:border-blue-500 transition shadow-2xs">
                             <span class="block text-sm font-extrabold text-slate-900">🟢 엔비디아 뜀</span>
@@ -242,13 +249,17 @@
                             <span class="block text-sm font-extrabold text-slate-900">🟣 브로드컴 뜀</span>
                             <span class="block text-xs font-medium text-slate-600 mt-0.5">이수페타시스·가온칩스</span>
                         </button>
-                        <button type="button" onclick="quickAddPair('메타 뜀 ➔ AI광고·XR', ['매드업', '나무가'])" class="text-left p-2.5 rounded-xl border border-slate-300 bg-white active:bg-blue-50 active:border-blue-500 transition shadow-2xs">
-                            <span class="block text-sm font-extrabold text-slate-900">🔵 메타 뜀</span>
-                            <span class="block text-xs font-medium text-slate-600 mt-0.5">매드업 · 나무가</span>
+                        <button type="button" onclick="quickAddPair('자동차·부품 뜀 ➔ 완성차·전장', ['현대차', '기아', 'HL만도'])" class="text-left p-2.5 rounded-xl border border-amber-300 bg-amber-50/40 active:bg-blue-50 active:border-blue-500 transition shadow-2xs">
+                            <span class="block text-sm font-extrabold text-slate-900">🚙 자동차·부품 뜀</span>
+                            <span class="block text-xs font-medium text-slate-600 mt-0.5">현대차·기아·HL만도</span>
                         </button>
                         <button type="button" onclick="quickAddPair('테슬라 뜀 ➔ 로봇/부품', ['에스피지', '한국피아이엠'])" class="text-left p-2.5 rounded-xl border border-slate-300 bg-white active:bg-blue-50 active:border-blue-500 transition shadow-2xs">
                             <span class="block text-sm font-extrabold text-slate-900">🚗 테슬라 뜀</span>
                             <span class="block text-xs font-medium text-slate-600 mt-0.5">에스피지·한국피아이엠</span>
+                        </button>
+                        <button type="button" onclick="quickAddPair('메타 뜀 ➔ AI광고·XR', ['매드업', '나무가'])" class="text-left p-2.5 rounded-xl border border-slate-300 bg-white active:bg-blue-50 active:border-blue-500 transition shadow-2xs">
+                            <span class="block text-sm font-extrabold text-slate-900">🔵 메타 뜀</span>
+                            <span class="block text-xs font-medium text-slate-600 mt-0.5">매드업 · 나무가</span>
                         </button>
                         <button type="button" onclick="quickAddPair('보안주 뜀 ➔ 사이버보안', ['지니언스', '안랩'])" class="text-left p-2.5 rounded-xl border border-slate-300 bg-white active:bg-blue-50 active:border-blue-500 transition shadow-2xs">
                             <span class="block text-sm font-extrabold text-slate-900">🛡️ 크라우드/보안 뜀</span>
@@ -270,8 +281,8 @@
                             <span class="block text-sm font-extrabold text-slate-900">💾 마이크론 뜀</span>
                             <span class="block text-xs font-medium text-slate-600 mt-0.5">삼성전자·주성엔지</span>
                         </button>
-                        <button type="button" onclick="quickAddPair('아마존/전력 뜀 ➔ 변압기·전선', ['HD현대일렉트릭', '대한전선'])" class="text-left p-2.5 rounded-xl border border-slate-300 bg-white active:bg-blue-50 active:border-blue-500 transition shadow-2xs">
-                            <span class="block text-sm font-extrabold text-slate-900">⚡ 아마존·전력 뜀</span>
+                        <button type="button" onclick="quickAddPair('아마존/전력·유틸 뜀 ➔ 변압기·전선', ['HD현대일렉트릭', '대한전선'])" class="text-left p-2.5 rounded-xl border border-slate-300 bg-white active:bg-blue-50 active:border-blue-500 transition shadow-2xs">
+                            <span class="block text-sm font-extrabold text-slate-900">⚡ 전력·유틸리티 뜀</span>
                             <span class="block text-xs font-medium text-slate-600 mt-0.5">HD현대일렉·대한전선</span>
                         </button>
                     </div>
@@ -568,12 +579,28 @@
             'AMZN': { label: '전력·데이터센터', kr: ['HD현대일렉트릭', '대한전선'] }
         };
 
+        const US_THEME_TO_KR_MAP = [
+            { keywords: ['자동차 및 부품', '자동차', '모빌리티'], label: '완성차·전장부품', kr: ['현대차', '기아', 'HL만도'] },
+            { keywords: ['유틸리티', '전력'], label: '전력설비·전선', kr: ['HD현대일렉트릭', '대한전선', '한국전력'] },
+            { keywords: ['통신 서비스', '통신'], label: '통신·네트워크', kr: ['SK텔레콤', 'KT', '이노와이어리스'] },
+            { keywords: ['반도체'], label: 'AI반도체·소부장', kr: ['SK하이닉스', '한미반도체', '주성엔지니어링'] },
+            { keywords: ['소재', '기타 소재', '화학', '철강'], label: '첨단소재·비철', kr: ['고려아연', '포스코퓨처엠'] },
+            { keywords: ['음식료', '필수 소비재'], label: 'K-푸드·수출소비재', kr: ['삼양식품', '농심'] },
+            { keywords: ['헬스케어', '제약', '바이오'], label: '제약·바이오', kr: ['알테오젠', '펩트론', '유한양행'] },
+            { keywords: ['에너지', '원자재'], label: '에너지·정유·원전', kr: ['두산에너빌리티', 'S-Oil'] },
+            { keywords: ['금융'], label: '금융·밸류업', kr: ['KB금융', '메리츠금융지주'] },
+            { keywords: ['산업재', '방산', '항공'], label: '방산·조선·기계', kr: ['한화에어로스페이스', 'HD현대중공업'] }
+        ];
+
         const REPORT_KEYWORDS = ['신규', '반등', '턴어라운드', '상향', '사상 최대', '수주', '성장', '확대', '기대주', '본격화', '재평가'];
         const EXCLUDE_BROKERS = ['서울평가정보', 'NICE평가정보', '한국기업데이터', '나이스디앤비', '이크레더블'];
 
         const STORAGE_KEY_CUSTOM_CODES = 'morning_alpha_custom_codes_v1';
         const KR_STOCK_CODES = {
             '삼성전자': '005930', 'SK하이닉스': '000660', '한미반도체': '042700',
+            '현대차': '005380', '기아': '000270', 'HL만도': '204320', '화신': '010690',
+            '한국전력': '015760', 'SK텔레콤': '017670', 'KT': '030200', '삼양식품': '003230',
+            '두산에너빌리티': '034020', '한화에어로스페이스': '012450', 'HD현대중공업': '329180',
             '이수페타시스': '007660', '가온칩스': '399720', '주성엔지니어링': '036930',
             '에스피지': '058610', '한국피아이엠': '448900', '로보티즈': '108490',
             '레인보우로보틱스': '277810', '클로봇': '466100', '씨메스로보틱스': '475400',
@@ -904,13 +931,45 @@
             if (preBox) preBox.classList.toggle('hidden');
         }
 
-        // 네이버페이 증권 해외증시(지수 급락 감지 + 정규장 등락률 + 시간외 After +2.0%↑ 정밀 필터)
+        // 영웅문S# AI 시황·HOT 테마 캡처 이미지 OCR -> 분석기 텍스트 자동 입력 후 스캔 실행
+        async function processUsThemeScreenshots(fileList) {
+            if (!fileList || fileList.length === 0) return;
+            if (typeof Tesseract === 'undefined') {
+                showToast('이미지 인식 모듈 로딩 중입니다. 2초 후 다시 눌러주세요.');
+                return;
+            }
+            const progressBox = document.getElementById('usOcrProgressBox');
+            progressBox.classList.remove('hidden');
+            progressBox.innerHTML = `⏳ 미국 시황·HOT테마 캡처 ${fileList.length}장 분석 중...`;
+
+            try {
+                const worker = await Tesseract.createWorker('kor+eng');
+                let combinedText = '';
+                for (let i = 0; i < fileList.length; i++) {
+                    progressBox.innerHTML = `⏳ 캡처 ${i + 1}/${fileList.length}장 텍스트 추출 중...`;
+                    const ret = await worker.recognize(fileList[i]);
+                    combinedText += '\n' + (ret.data.text || '');
+                }
+                await worker.terminate();
+
+                const textarea = document.getElementById('nasdaqPasteInput');
+                textarea.value = combinedText.trim();
+                progressBox.classList.add('hidden');
+                scanNasdaqPaste();
+            } catch (err) {
+                progressBox.innerHTML = `<span class="text-rose-700">❌ 캡처 분석 중 오류가 발생했습니다.</span>`;
+            } finally {
+                document.getElementById('usThemeScreenshotInput').value = '';
+            }
+        }
+
+        // 네이버페이 증권 해외증시 + 영웅문S# AI시황·HOT테마 통합 정밀 분석기
         function scanNasdaqPaste() {
             const rawText = document.getElementById('nasdaqPasteInput').value.trim();
             const resultContainer = document.getElementById('nasdaqScanResults');
 
             if (!rawText) {
-                showToast('해외증시 구성종목 텍스트를 먼저 붙여넣어 주세요!');
+                showToast('해외증시 또는 AI시황·HOT테마 내용을 먼저 붙여넣어 주세요!');
                 return;
             }
 
@@ -919,16 +978,71 @@
                 .map(l => l.trim())
                 .filter(l => l.length > 0);
 
-            // 1. 지수 급락 감지 (예: -433.2(4.69%) 또는 -4.69% / 나스닥 3.03% 밀려 등)
+            // 1. 3대 지수 시황 요약 및 지수 급락 감지
             let indexDropAlert = '';
+            const majorIndices = [];
+            const dowMatch = rawText.match(/다우(?:지수)?\s*(?:는|가)?\s*(\d+\.\d+%)\s*(상승|하락)/);
+            const nasdaqMatch = rawText.match(/나스닥\s*(?:종합)?\s*(?:은|이)?\s*(\d+\.\d+%)\s*(상승|하락)/);
+            const spMatch = rawText.match(/S&P\s*500\s*(?:은|이)?\s*(\d+\.\d+%)\s*(상승|하락)/);
+
+            if (dowMatch) majorIndices.push(`다우 ${dowMatch[2] === '하락' ? '-' : '+'}${dowMatch[1]}`);
+            if (nasdaqMatch) majorIndices.push(`나스닥 ${nasdaqMatch[2] === '하락' ? '-' : '+'}${nasdaqMatch[1]}`);
+            if (spMatch) majorIndices.push(`S&P500 ${spMatch[2] === '하락' ? '-' : '+'}${spMatch[1]}`);
+
             const indexHeaderMatch = rawText.match(/(필라델피아 반도체|나스닥 종합|S&P 500)[\s\S]{0,60}?-\d[\d,.]*\((\d+\.\d+)%\)/);
             if (indexHeaderMatch && parseFloat(indexHeaderMatch[2]) >= 2.5) {
                 indexDropAlert = `${indexHeaderMatch[1]} -${indexHeaderMatch[2]}% 급락 마감`;
+            } else if (nasdaqMatch && nasdaqMatch[2] === '하락' && parseFloat(nasdaqMatch[1]) >= 2.5) {
+                indexDropAlert = `나스닥 -${nasdaqMatch[1]} 급락 마감`;
             } else {
                 const negPctLine = lines.slice(0, 35).find(l => /^-\d+(\.\d+)?%$/.test(l) && parseFloat(l) <= -2.5);
                 if (negPctLine) {
                     indexDropAlert = `미국 대표지수 ${negPctLine} 급락 마감`;
                 }
+            }
+
+            // 1-2. 영웅문S# 'HOT했던 미국 테마' 또는 '# 테마별 이슈' 추출
+            const detectedThemes = [];
+            // 패턴 A: '1 자동차 및 부품 +2.16%' 또는 '1. 자동차 및 부품 +2.16%'
+            for (let i = 0; i < lines.length; i++) {
+                const rankThemeMatch = lines[i].match(/^[1-5][.)]?\s*([가-힣a-zA-Z\s&·]+?)(?:\s+([+-]?\d+\.\d+%))?$/);
+                if (rankThemeMatch) {
+                    const themeCandidate = rankThemeMatch[1].trim();
+                    let pctStr = rankThemeMatch[2] || '';
+                    if (!pctStr && i + 1 < lines.length && /^[+-]?\d+\.\d+%$/.test(lines[i + 1])) {
+                        pctStr = lines[i + 1];
+                    }
+                    const matchedMap = US_THEME_TO_KR_MAP.find(m => m.keywords.some(kw => themeCandidate.includes(kw)));
+                    if (matchedMap && !detectedThemes.some(t => t.themeName === themeCandidate)) {
+                        detectedThemes.push({
+                            themeName: themeCandidate,
+                            pct: pctStr || '강세',
+                            krLabel: matchedMap.label,
+                            kr: matchedMap.kr
+                        });
+                    }
+                }
+            }
+            // 패턴 B: '# 테마별 이슈' 줄글 내 '자동차 및 부품(▲2.04%), 유틸리티(▲0.87%)' 추출
+            const themeIssueMatch = rawText.match(/테마는\s+([^\n]+?)\s*등이\s*상승/);
+            if (themeIssueMatch) {
+                const rawIssueList = themeIssueMatch[1].split(',');
+                rawIssueList.forEach(chunk => {
+                    const m = chunk.match(/([가-힣a-zA-Z\s]+?)\([▲+]?(\d+\.\d+%)\)/);
+                    if (m) {
+                        const tName = m[1].trim();
+                        const pctVal = `+${m[2]}`;
+                        const matchedMap = US_THEME_TO_KR_MAP.find(item => item.keywords.some(kw => tName.includes(kw)));
+                        if (matchedMap && !detectedThemes.some(t => t.themeName === tName)) {
+                            detectedThemes.push({
+                                themeName: tName,
+                                pct: pctVal,
+                                krLabel: matchedMap.label,
+                                kr: matchedMap.kr
+                            });
+                        }
+                    }
+                });
             }
 
             const parsedStocks = [];
@@ -1006,10 +1120,10 @@
                 }
             }
 
-            if (parsedStocks.length === 0) {
+            if (parsedStocks.length === 0 && detectedThemes.length === 0 && majorIndices.length === 0) {
                 resultContainer.innerHTML = `
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600 text-center">
-                        종목 형식을 찾지 못했습니다. 네이버페이 증권 해외증시 구성종목 페이지를 전체 선택 후 복사해 붙여넣어 주세요.
+                        종목이나 미국 테마 형식을 찾지 못했습니다. 네이버페이 증권 해외증시 또는 영웅문S# AI시황·HOT테마 화면을 복사·캡처해 주세요.
                     </div>
                 `;
                 return;
@@ -1044,14 +1158,49 @@
                         <span class="font-medium text-rose-100">폭락장에서는 일반 반등(+2~4%)도 시초가 갭하락 위험이 큽니다. 폭락장을 뚫고 <b>혼자 +5.0% 이상 폭등한 예외 대장주</b>만 추려냅니다!</span>
                     </div>
                 `;
+            } else if (majorIndices.length > 0) {
+                const isWeakMarket = majorIndices.some(idx => idx.includes('-'));
+                htmlOut += `
+                    <div class="p-3 rounded-xl ${isWeakMarket ? 'bg-slate-800 text-white' : 'bg-emerald-700 text-white'} text-xs font-extrabold leading-relaxed shadow-xs">
+                        📊 간밤 뉴욕 3대 지수: ${escapeHtml(majorIndices.join(' · '))}<br>
+                        <span class="font-medium opacity-90">${isWeakMarket ? '지수 약세 마감 ➔ 반도체 추격보다 아래 HOT 방어 테마(자동차·유틸리티 등) 우선 공략!' : '뉴욕증시 강세 마감 ➔ 주도주·테마 짝꿍 적극 공략 가능!'}</span>
+                    </div>
+                `;
             }
 
-            htmlOut += `
-                <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-950 flex items-center justify-between">
-                    <span>📊 총 ${parsedStocks.length}개 정밀 분석</span>
-                    <span class="text-rose-700">${indexDropAlert ? '예외 폭등주(+5.0%↑)' : '진짜 강세(+2.5%↑ / After +2%↑)'} ${topMovers.length}개</span>
-                </div>
-            `;
+            // HOT 미국 테마 카드 렌더링
+            if (detectedThemes.length > 0) {
+                htmlOut += `<div class="text-xs font-extrabold text-amber-950 pt-1">🔥 오늘의 HOT 미국 테마 ➔ 한국 방어 섹터 (${detectedThemes.length}개)</div>`;
+                htmlOut += detectedThemes.map(th => {
+                    const alreadyAdded = isStockAlreadyPicked(th.kr);
+                    return `
+                        <div class="p-3 rounded-xl bg-amber-50/90 border border-amber-300 space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-sm font-extrabold text-slate-950">🇺🇸 ${escapeHtml(th.themeName)}</span>
+                                    <span class="ml-1 text-xs font-extrabold px-2 py-0.5 rounded bg-rose-600 text-white">${escapeHtml(th.pct)}</span>
+                                </div>
+                                <button type="button" onclick="handleAddFromScanBtn(this, '🔥 美테마(${escapeHtml(th.themeName)}) ➔ ${escapeHtml(th.krLabel)}', ${JSON.stringify(th.kr).replace(/"/g, '&quot;')})"
+                                    class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg transition shrink-0 ${alreadyAdded ? 'bg-emerald-600 text-white' : 'bg-blue-600 active:bg-blue-700 text-white'}">
+                                    ${alreadyAdded ? '✓ 추가됨' : '+ 한국짝꿍 담기'}
+                                </button>
+                            </div>
+                            <div class="text-xs font-bold text-blue-900 bg-white px-2.5 py-1.5 rounded-lg border border-amber-200">
+                                🇰🇷 수급 피난처(${escapeHtml(th.krLabel)}): <span class="text-blue-700">${th.kr.join(', ')}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            if (parsedStocks.length > 0) {
+                htmlOut += `
+                    <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-950 flex items-center justify-between">
+                        <span>📊 구성종목 ${parsedStocks.length}개 정밀 분석</span>
+                        <span class="text-rose-700">${indexDropAlert ? '예외 폭등주(+5.0%↑)' : '진짜 강세(+2.5%↑ / After +2%↑)'} ${topMovers.length}개</span>
+                    </div>
+                `;
+            }
 
             if (topMovers.length > 0) {
                 htmlOut += topMovers.map(s => {
@@ -1098,7 +1247,7 @@
                         </div>
                     `;
                 }).join('');
-            } else {
+            } else if (detectedThemes.length === 0) {
                 htmlOut += `
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 leading-relaxed">
                         🛡️ ${indexDropAlert ? '폭락장을 뚫고 혼자 +5.0% 이상 폭등한 예외 대장주가 없습니다.' : '정규장(+2.5%↑)이나 시간외(+2.0%↑)에서 강하게 치고 나간 미국 대장주가 없습니다.'}<br>
@@ -1107,18 +1256,27 @@
                 `;
             }
 
-            // 날짜별 해외증시 원문 및 추출 후보 저장
-            saveDailyScanLog('us', rawText, topMovers.map(s => ({
-                krName: s.krName,
-                ticker: s.ticker,
-                pctLabel: (s.regularPct !== null && s.regularPct >= minRegularThreshold)
-                    ? `정규장 +${s.regularPct.toFixed(1)}%`
-                    : `After +${(s.afterDiffPct || 0).toFixed(1)}%`,
-                kr: s.pairInfo ? s.pairInfo.kr : []
-            })));
+            // 날짜별 해외증시 원문 및 추출 후보(테마 + 개별주) 통합 저장
+            const combinedSavedItems = [
+                ...detectedThemes.map(th => ({
+                    krName: `🔥테마:${th.themeName}`,
+                    ticker: 'THEME',
+                    pctLabel: th.pct,
+                    kr: th.kr
+                })),
+                ...topMovers.map(s => ({
+                    krName: s.krName,
+                    ticker: s.ticker,
+                    pctLabel: (s.regularPct !== null && s.regularPct >= minRegularThreshold)
+                        ? `정규장 +${s.regularPct.toFixed(1)}%`
+                        : `After +${(s.afterDiffPct || 0).toFixed(1)}%`,
+                    kr: s.pairInfo ? s.pairInfo.kr : []
+                }))
+            ];
+            saveDailyScanLog('us', rawText, combinedSavedItems);
 
             resultContainer.innerHTML = htmlOut;
-            showToast(indexDropAlert ? '🚨 지수 급락 경보! 방어 모드로 분석 완료' : `핵심 후보 ${topMovers.length}개 정밀 추출 완료!`);
+            showToast(detectedThemes.length > 0 ? `HOT 미국 테마 ${detectedThemes.length}개 추출 완료!` : `핵심 후보 ${topMovers.length}개 정밀 추출 완료!`);
         }
 
         function clearNasdaqScanner() {
@@ -1623,7 +1781,7 @@
             } else {
                 if (step1Title) step1Title.textContent = `1️⃣ 아침 10분 스캔`;
                 if (step2Title) step2Title.textContent = `2️⃣ 오늘 볼 종목 담기`;
-                if (step2Sub) step2Sub.textContent = `미국에서 뛴 종목 버튼을 누르면 자동 추가!`;
+                if (step2Sub) step2Sub.textContent = `미국에서 뛴 종목·테마 버튼을 누르면 자동 추가!`;
                 if (step3Prefix) step3Prefix.textContent = `3️⃣ 오늘 담은 종목`;
                 if (step3Sub) step3Sub.textContent = `장전 수급 & 장 마감 복기`;
                 if (htsCaptureBox) htsCaptureBox.classList.remove('hidden');
