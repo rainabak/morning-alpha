@@ -961,28 +961,6 @@
                 }
             }
 
-            const topMovers = [];
-            const minThreshold = isCrashDay ? 5.0 : 2.2;
-            for (let i = 0; i < lines.length; i++) {
-                const tickerKey = Object.keys(US_TO_KR_MAP).find(k => lines[i] === k || lines[i].includes(`(${k})`) || lines[i].endsWith(k));
-                if (tickerKey) {
-                    const block = lines.slice(i, i + 6).join(' ');
-                    const pctMatches = block.match(/([+-]?\d+\.\d+%)/g);
-                    if (pctMatches) {
-                        const isNeg = block.includes(`-${pctMatches[0].replace(/[+-]/g, '')}`);
-                        const val = parseFloat(pctMatches[0].replace(/[+-]/g, '')) * (isNeg ? -1 : 1);
-                        if (val >= minThreshold && !topMovers.some(m => m.ticker === tickerKey)) {
-                            topMovers.push({
-                                ticker: tickerKey,
-                                name: US_TO_KR_MAP[tickerKey].name,
-                                pct: `${val >= 0 ? '+' : ''}${val.toFixed(2)}%`,
-                                kr: US_TO_KR_MAP[tickerKey].kr
-                            });
-                        }
-                    }
-                }
-            }
-
             let htmlOut = indexAlertHtml;
 
             if (detectedThemes.length > 0) {
