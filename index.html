@@ -1265,32 +1265,32 @@
                     kr: th.kr
                 })),
                 ...topMovers.map(s => ({
-                    krName: s.krName,
-                    ticker: s.ticker,
-                    pctLabel: (s.regularPct !== null && s.regularPct >= minRegularThreshold)
-                        ? `정규장 +${s.regularPct.toFixed(1)}%`
-                        : `After +${(s.afterDiffPct || 0).toFixed(1)}%`,
-                    kr: s.pairInfo ? s.pairInfo.kr : []
-                }))
-            ];
-            saveDailyScanLog('us', rawText, combinedSavedItems);
-
-            resultContainer.innerHTML = htmlOut;
-            showToast(detectedThemes.length > 0 ? `HOT 미국 테마 ${detectedThemes.length}개 추출 완료!` : `핵심 후보 ${topMovers.length}개 정밀 추출 완료!`);
-        }
-
-        function clearNasdaqScanner() {
-            document.getElementById('nasdaqPasteInput').value = '';
-            document.getElementById('nasdaqScanResults').innerHTML = '';
-        }
-
-        // 스캔 결과 카드에서 담기 버튼 클릭 시 즉시 '✓ 추가됨' 상태 표시
+        // 스캔 결과 카드에서 담기/추가됨 버튼 클릭 시 토글(추가 <-> 삭제) 동작
         function handleAddFromScanBtn(btnEl, reasonLabel, stockNames) {
-            quickAddPair(reasonLabel, stockNames);
-            if (btnEl) {
-                btnEl.textContent = '✓ 추가됨';
-                btnEl.classList.remove('bg-blue-600', 'active:bg-blue-700');
-                btnEl.classList.add('bg-emerald-600');
+            const targetDate = activeDateStr || getTodayStr();
+            const alreadyAdded = isStockAlreadyPicked(stockNames);
+
+            if (alreadyAdded) {
+                const updatedPicks = getPicks().filter(p => !(p.date === targetDate && stockNames.includes(p.name)));
+                savePicks(updatedPicks);
+                renderSavedAnalysisLogs();
+                if (btnEl) {
+                    const defaultText = btnEl.dataset.defaultLabel || (stockNames.length > 1 ? '+ 한국짝꿍 담기' : '+ 종목 담기');
+                    btnEl.textContent = defaultText;
+                    btnEl.classList.remove('bg-emerald-600');
+                    btnEl.classList.add('bg-blue-600', 'active:bg-blue-700');
+                }
+                showToast(`${stockNames.join(', ')} 목록에서 삭제되었습니다.`);
+            } else {
+                if (btnEl && !btnEl.dataset.defaultLabel) {
+                    btnEl.dataset.defaultLabel = btnEl.textContent.trim();
+                }
+                quickAddPair(reasonLabel, stockNames);
+                if (btnEl) {
+                    btnEl.textContent = '✓ 추가됨';
+                    btnEl.classList.remove('bg-blue-600', 'active:bg-blue-700', 'bg-white', 'border', 'border-slate-300', 'text-slate-800');
+                    btnEl.classList.add('bg-emerald-600', 'text-white');
+                }
             }
         }
 
