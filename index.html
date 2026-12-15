@@ -186,7 +186,7 @@
                             class="w-full p-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-blue-600"></textarea>
                         <button type="button" onclick="scanNasdaqPaste()"
                             class="w-full py-2 rounded-xl bg-blue-600 active:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition">
-                            ⚡ 강세 주도주 · HOT 테마 · 한국 짝꿍 분석하기
+                            ⚡ 시황 · 장막판힘 · 업종 · 뉴스 · 짝꿍 종합 분석하기
                         </button>
                         <div id="nasdaqScanResult" class="hidden space-y-2 pt-1"></div>
                     </div>
@@ -907,6 +907,201 @@
             document.getElementById('usOcrStatus').classList.add('hidden');
         }
 
+        // 1단계 보강①: 지수 OHLC 기반 장 막판 힘(윗꼬리/아랫꼬리) 및 최근 5일 일별 시세 추세 판독
+        function parseSoxCandleAndTrend(rawText) {
+            let candleInfo = null;
+            const prevMatch = rawText.match(/전일\s*([\d,]+\.\d+)/);
+            const openMatch = rawText.match(/시가\s*([\d,]+\.\d+)/);
+            const highMatch = rawText.match(/고가\s*([\d,]+\.\d+)/);
+            const lowMatch = rawText.match(/저가\s*([\d,]+\.\d+)/);
+            const closeMatch = rawText.match(/(?:필라델피아\s*반도체|SOX)\s*([\d,]+\.\d{2})/);
+
+            if (openMatch && highMatch && lowMatch && closeMatch) {
+                const open = parseFloat(openMatch[1].replace(/,/g, ''));
+                const high = parseFloat(highMatch[1].replace(/,/g, ''));
+                const low = parseFloat(lowMatch[1].replace(/,/g, ''));
+                const close = parseFloat(closeMatch[1].replace(/,/g, ''));
+                const prev = prevMatch ? parseFloat(prevMatch[1].replace(/,/g, '')) : open;
+
+                if (high > low && close >= low * 0.9 && close <= high * 1.1) {
+                    const range = high - low;
+                    const closePos = Math.max(0, Math.min(1, (close - low) / range));
+                    const posPct = Math.round(closePos * 100);
+                    let badge = '';
+                    let tone = 'slate';
+                    let summary = '';
+
+                    if (closePos >= 0.75) {
+                        badge = `🔥 고가권 마감 (${posPct}%)`;
+                        tone = 'emerald';
+                        summary = '장 막판 매수세 유입! 윗꼬리 없이 강하게 마감해 국장 시초가 우호적';
+                    } else if (closePos <= 0.25) {
+                        badge = `⚠️ 저가권 마감 (${posPct}%)`;
+                        tone = 'rose';
+                        summary = '장중 상승분 반납·막판 매도 압력 강함! 시초가 갭하락/눌림 주의';
+                    } else if (close < open && (high - open) / range > 0.35) {
+                        badge = `📉 윗꼬리 음봉 (${posPct}%)`;
+                        tone = 'amber';
+                        summary = '장중 고점 대비 밀리며 마감 — 추격 매수보다 장전 수급 확인 필수';
+                    } else if (close > open && (open - low) / range > 0.35) {
+                        badge = `📈 아랫꼬리 반등 (${posPct}%)`;
+                        tone = 'emerald';
+                        summary = '장중 저점 대비 강하게 말아 올리며 반발 매수세 확인';
+                    } else {
+                        badge = `⚖️ 중립권 마감 (${posPct}%)`;
+                        tone = 'slate';
+                        summary = '장중 변동폭 중간 위치에서 마감 — 개별 종목 장전 수급 우선';
+                    }
+                    candleInfo = { open, high, low, close, prev, posPct, badge, tone, summary };
+                }
+            } else if (/장\s*초반\s*상승분을?\s*모두\s*반납|상승폭을?\s*반납|하락\s*전환/.test(rawText)) {
+                candleInfo = {
+                    badge: '⚠️ 장중 상승분 반납',
+                    tone: 'rose',
+                    summary: 'AI시황 감지: 장 초반 강세를 지키지 못하고 하락 전환 마감 — 시초가 추격 주의'
+                };
+            }
+
+            // 최근 5거래일 일별 시세 표 추출
+            const dailyRows = [];
+            const rowRegex = /(\d{2}\.\d{2})\s+([\d,]+\.\d+)\s+[\d,.]+\s+([+-]?\d+\.\d+)%/g;
+            let m;
+            while ((m = rowRegex.exec(rawText)) !== null && dailyRows.length < 5) {
+                const dt = m[1];
+                const pct = parseFloat(m[3]);
+                if (!isNaN(pct) && !dailyRows.some(r => r.date === dt)) {
+                    dailyRows.push({ date: dt, pct });
+                }
+            }
+
+            let trendInfo = null;
+            if (dailyRows.length >= 3) {
+                const sum5d = dailyRows.reduce((acc, r) => acc + r.pct, 0);
+                let streakDir = dailyRows[0].pct >= 0 ? 1 : -1;
+                let streakCnt = 1;
+                for (let i = 1; i < dailyRows.length; i++) {
+                    if ((dailyRows[i].pct >= 0 ? 1 : -1) === streakDir) streakCnt++;
+                    else break;
+                }
+                let trendLabel = '';
+                if (sum5d <= -5.0) trendLabel = '🚨 최근 5일 급락 누적 (방어·보수적 접근)';
+                else if (sum5d >= 5.0) trendLabel = '🔥 최근 5일 강세 누적 (단기 과열·차익 주의)';
+                else if (streakCnt >= 3) trendLabel = streakDir > 0 ? `📈 ${streakCnt}거래일 연속 상승` : `📉 ${streakCnt}거래일 연속 하락`;
+                else trendLabel = '🔄 등락 혼조 장세 (개별 리포트·순환매 유리)';
+
+                trendInfo = { rows: dailyRows, sum5d, streakDir, streakCnt, trendLabel };
+            }
+
+            return { candleInfo, trendInfo };
+        }
+
+        // 1단계 보강②: AI시황 텍스트에서 상승 업종 / 하락 업종(피해야 할 섹터) 자동 분리
+        function parseSectorStrength(rawText) {
+            const flat = rawText.replace(/\r?\n/g, ' ').replace(/\s+/g, ' ');
+            const rising = [];
+            const falling = [];
+            const fallingThemes = [];
+
+            const cleanList = (str) => str
+                .replace(/업종별로는|등이|등은|등|은|는|이|가$/g, '')
+                .split(/,|·/)
+                .map(s => s.replace(/(?:은|는|이|가)$/, '').trim())
+                .filter(s => s.length >= 2 && s.length <= 16 && !/상승|하락|마감|했어요|했습니다|테마/.test(s));
+
+            const sentences = flat.split(/(?<=[.?!])\s+|(?<=했어요\.?)\s+|(?<=했습니다\.?)\s+/);
+            sentences.forEach(sent => {
+                if (/업종별로/.test(sent) && /상승/.test(sent)) {
+                    const m = sent.match(/업종별로는?\s*([^.?!]+?)\s*상승/);
+                    if (m) rising.push(...cleanList(m[1]));
+                }
+                if (/(?:헬스케어|금융|통신|에너지|원자재|유틸리티|기술주|부동산|소비재|산업재|소재|반도체)/.test(sent) && /하락(?:했어요|했습니다|\s*마감)/.test(sent)) {
+                    if (/테마는/.test(sent)) {
+                        const tm = sent.match(/테마는\s*([^.?!]+?)\s*등?[이가]?\s*하락/);
+                        if (tm) {
+                            tm[1].split(',').map(x => x.trim()).filter(Boolean).forEach(x => {
+                                if (!fallingThemes.includes(x)) fallingThemes.push(x);
+                            });
+                        }
+                    } else {
+                        const fm = sent.match(/(?:업종별로는?\s*)?([가-힣A-Za-z\s,·]{4,80}?)\s*하락(?:했어요|했습니다|\s*마감)/);
+                        if (fm) falling.push(...cleanList(fm[1]));
+                    }
+                }
+            });
+
+            return {
+                rising: Array.from(new Set(rising)),
+                falling: Array.from(new Set(falling)),
+                fallingThemes: Array.from(new Set(fallingThemes))
+            };
+        }
+
+        // 1단계 보강③: 네이버 해외증시 하단 '주요 뉴스'에서 국내 종목·순환매·시황 시그널 추출
+        function parseActionableNews(rawText) {
+            const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const startIdx = lines.findIndex(l => l === '주요 뉴스' || l.startsWith('주요 뉴스'));
+            if (startIdx === -1) return [];
+
+            const endIdx = lines.findIndex((l, idx) => idx > startIdx && (l.startsWith('뉴스 더보기') || l.startsWith('로그아웃')));
+            const newsLines = lines.slice(startIdx + 1, endIdx === -1 ? startIdx + 40 : endIdx);
+
+            const pressPattern = /^(?:한국경제TV|한국경제|아시아경제|서울경제|이데일리|조선비즈|조선일보|연합뉴스|헤럴드경제|파이낸셜뉴스|뉴시스|비즈워치|매일경제|머니투데이|이투데이|뉴스1|디지털타임스|전자신문|국민일보|동아일보|중앙일보)/;
+            const timeEndPattern = /(?:\d+분\s*전|\d+시간\s*전|\d+일\s*전|오전\s*\d+:\d+|오후\s*\d+:\d+)$/;
+
+            const seen = new Set();
+            const extracted = [];
+            const knownStocks = Object.keys(KR_STOCK_CODES);
+
+            for (const line of newsLines) {
+                if (line.length < 12 || pressPattern.test(line) || timeEndPattern.test(line)) continue;
+                const norm = line.replace(/\s+/g, ' ').trim();
+                if (seen.has(norm)) continue;
+                seen.add(norm);
+
+                // 1) 기사 제목에서 국내 종목명 포착 (사전 매칭 또는 '"종목명, ' 패턴)
+                let matchedStock = knownStocks.find(st => norm.includes(st)) || '';
+                if (!matchedStock) {
+                    const quoteStockMatch = norm.match(/^["'“‘]([가-힣A-Za-z0-9]{2,12}),/);
+                    if (quoteStockMatch && !/반도체|뉴욕증시|코스피|비트코인|주가/.test(quoteStockMatch[1])) {
+                        matchedStock = quoteStockMatch[1];
+                    }
+                }
+                if (!matchedStock && /삼전|삼성전자/.test(norm)) matchedStock = '삼성전자';
+                if (!matchedStock && /닉스|SK하이닉스/.test(norm)) matchedStock = 'SK하이닉스';
+
+                // 2) 시그널 유형 및 중요도 점수 계산
+                let tag = '';
+                let score = 0;
+                if (matchedStock && /(?:최대\s*매출|성장|증설|수주|반등|판가\s*인상|자사주|목표가|IBK|하나|키움|미래에셋|신한|iM)/.test(norm)) {
+                    tag = '🎯 종목호재';
+                    score = 10;
+                } else if (/프리마켓|하락\s*출발|상승\s*출발|급락\s*여진|약세\s*전망|강세\s*전망/.test(norm)) {
+                    tag = '🚦 시초가예고';
+                    score = 9;
+                } else if (/순환매|부품주|판가\s*인상|로봇|증설|실적\s*확대/.test(norm)) {
+                    tag = '🔄 섹터·순환매';
+                    score = 8;
+                } else if (matchedStock) {
+                    tag = '📌 종목언급';
+                    score = 7;
+                }
+
+                if (score > 0) {
+                    extracted.push({ title: norm, tag, stock: matchedStock, score });
+                }
+            }
+
+            return extracted.sort((a, b) => b.score - a.score).slice(0, 5);
+        }
+
+        function addStockFromNews(stockName) {
+            if (addStockItem(stockName, '📰 해외시황 뉴스')) {
+                showToast(`'${stockName}' 뉴스 언급 종목을 담았습니다!`, '📰');
+            } else {
+                showToast(`'${stockName}'은 이미 담겨 있습니다.`, 'ℹ️');
+            }
+        }
+
         function scanNasdaqPaste() {
             const rawText = document.getElementById('nasdaqPasteInput').value.trim();
             if (!rawText) {
@@ -947,6 +1142,11 @@
                     📊 뉴욕 증시(나스닥 ${pctVal > 0 ? '+' : ''}${pctVal.toFixed(2)}%): ${isNeg ? '약세 마감 ➔ 방어 섹터·HOT 테마 우선!' : '강세 마감 ➔ 기술주·짝꿍 공략 유리'}
                 </div>`;
             }
+
+            // 1단계 신규 분석 실행: ① 장 막판 힘 & 5일 추세, ② 상승/하락 업종, ③ 주요 뉴스 국내 시그널
+            const { candleInfo, trendInfo } = parseSoxCandleAndTrend(rawText);
+            const sectorInfo = parseSectorStrength(rawText);
+            const newsSignals = parseActionableNews(rawText);
 
             const detectedThemes = [];
             const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -1013,6 +1213,68 @@
 
             let htmlOut = indexAlertHtml;
 
+            // ① 장 막판 힘 (윗꼬리/아랫꼬리) & 최근 5일 추세 카드
+            if (candleInfo || trendInfo) {
+                const toneClasses = {
+                    emerald: 'bg-emerald-50 border-emerald-200 text-emerald-950',
+                    rose: 'bg-rose-50 border-rose-200 text-rose-950',
+                    amber: 'bg-amber-50 border-amber-200 text-amber-950',
+                    slate: 'bg-slate-50 border-slate-200 text-slate-900'
+                };
+                htmlOut += `<div class="p-2.5 rounded-xl border ${candleInfo ? toneClasses[candleInfo.tone] : 'bg-slate-50 border-slate-200 text-slate-900'} space-y-2">
+                    ${candleInfo ? `
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between gap-1.5">
+                                <span class="text-[11px] font-black">🕯️ 장 막판 힘 (일중 마감 위치)</span>
+                                <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-white/90 border border-current/20">${escapeHtml(candleInfo.badge)}</span>
+                            </div>
+                            <div class="text-[11px] font-bold opacity-90 leading-snug">${escapeHtml(candleInfo.summary)}</div>
+                        </div>
+                    ` : ''}
+                    ${trendInfo ? `
+                        <div class="${candleInfo ? 'pt-1.5 border-t border-slate-200/80' : ''} space-y-1.5">
+                            <div class="flex items-center justify-between gap-1 text-[11px]">
+                                <span class="font-extrabold">📉 최근 ${trendInfo.rows.length}일 추세</span>
+                                <span class="font-black ${trendInfo.sum5d >= 0 ? 'text-rose-600' : 'text-blue-600'}">누적 ${trendInfo.sum5d > 0 ? '+' : ''}${trendInfo.sum5d.toFixed(2)}%</span>
+                            </div>
+                            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+                                ${trendInfo.rows.map(r => `
+                                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 tabular-nums ${r.pct >= 0 ? 'bg-rose-100 text-rose-800' : 'bg-blue-100 text-blue-800'}">
+                                        ${escapeHtml(r.date)} ${r.pct > 0 ? '+' : ''}${r.pct.toFixed(2)}%
+                                    </span>
+                                `).join('')}
+                            </div>
+                            <div class="text-[11px] font-bold text-slate-700">${escapeHtml(trendInfo.trendLabel)}</div>
+                        </div>
+                    ` : ''}
+                </div>`;
+            }
+
+            // ② AI시황 상승/하락 업종 자동 분리 (피해야 할 섹터 경고)
+            if (sectorInfo.rising.length > 0 || sectorInfo.falling.length > 0 || sectorInfo.fallingThemes.length > 0) {
+                htmlOut += `<div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/80 space-y-1.5">
+                    <div class="text-[11px] font-black text-slate-800">🚦 미국 업종 강·약세 분리 (섹터 필터)</div>
+                    ${sectorInfo.rising.length > 0 ? `
+                        <div class="flex items-start gap-1.5 text-[11px]">
+                            <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 font-black shrink-0">🟢 강세</span>
+                            <span class="font-bold text-slate-800 leading-relaxed">${sectorInfo.rising.map(escapeHtml).join(', ')}</span>
+                        </div>
+                    ` : ''}
+                    ${sectorInfo.falling.length > 0 ? `
+                        <div class="flex items-start gap-1.5 text-[11px]">
+                            <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-900 font-black shrink-0">🔴 약세주의</span>
+                            <span class="font-bold text-rose-900 leading-relaxed">${sectorInfo.falling.map(escapeHtml).join(', ')}</span>
+                        </div>
+                    ` : ''}
+                    ${sectorInfo.fallingThemes.length > 0 ? `
+                        <div class="flex items-start gap-1.5 text-[11px]">
+                            <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-extrabold shrink-0">💧 하락테마</span>
+                            <span class="font-medium text-slate-600 leading-relaxed">${sectorInfo.fallingThemes.map(escapeHtml).join(', ')}</span>
+                        </div>
+                    ` : ''}
+                </div>`;
+            }
+
             if (detectedThemes.length > 0) {
                 htmlOut += `<div class="space-y-1.5">
                     <div class="text-[11px] font-extrabold text-indigo-900">🔥 감지된 HOT 미국 테마 ➔ 한국 섹터 짝꿍:</div>
@@ -1049,6 +1311,32 @@
                 </div>`;
             }
 
+            // ③ 하단 주요 뉴스 속 국내 종목 · 순환매 · 시초가 예고 시그널
+            if (newsSignals.length > 0) {
+                htmlOut += `<div class="p-2.5 rounded-xl border border-amber-200 bg-amber-50/60 space-y-1.5">
+                    <div class="text-[11px] font-black text-amber-950">📰 주요 뉴스 속 국내 시그널 (${newsSignals.length}건)</div>
+                    <div class="space-y-1.5">
+                        ${newsSignals.map(n => `
+                            <div class="p-2 rounded-lg bg-white border border-amber-200/80 flex items-center justify-between gap-2">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1 mb-0.5">
+                                        <span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 shrink-0">${escapeHtml(n.tag)}</span>
+                                        ${n.stock ? `<span class="text-[10px] font-black text-blue-700">${escapeHtml(n.stock)}</span>` : ''}
+                                    </div>
+                                    <div class="text-[11px] font-bold text-slate-800 leading-snug">${escapeHtml(n.title)}</div>
+                                </div>
+                                ${n.stock ? `
+                                    <button type="button" onclick="addStockFromNews('${escapeHtml(n.stock).replace(/'/g, "\\'")}')"
+                                        class="px-2 py-1 rounded-lg bg-amber-600 active:bg-amber-700 text-white text-[10px] font-extrabold shrink-0 whitespace-nowrap">
+                                        + 담기
+                                    </button>
+                                ` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>`;
+            }
+
             if (!htmlOut) {
                 htmlOut = `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-600 text-center">
                     기준(+${minThreshold}% 이상)을 넘는 강세 주도주나 HOT 테마가 감지되지 않았습니다.
@@ -1064,7 +1352,7 @@
                 rawText,
                 items: [...detectedThemes, ...topMovers]
             });
-            showToast('미국 시황·테마 분석이 완료되었습니다.', '🌎');
+            showToast('미국 시황·장막판힘·업종·뉴스 종합 분석 완료!', '🌎');
         }
 
         // ==========================================
