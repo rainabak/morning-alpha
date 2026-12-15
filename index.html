@@ -74,14 +74,14 @@
             </div>
 
             <!-- 누적 적중률 & 장전합격 전용 적중률 요약 -->
-            <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
-                <div class="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                    <span class="text-[11px] font-bold text-slate-600">전체 누적 적중</span>
-                    <span id="winRateBadge" class="text-xs font-black text-slate-900 tabular-nums">0% (0승 0패)</span>
+            <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-100">
+                <div class="px-2 py-1.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-1 whitespace-nowrap">
+                    <span class="text-[10px] sm:text-[11px] font-bold text-slate-600 shrink-0">전체적중</span>
+                    <span id="winRateBadge" class="text-[11px] sm:text-xs font-black text-slate-900 tabular-nums">0% (0승 0패)</span>
                 </div>
-                <div class="px-2.5 py-1.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between">
-                    <span class="text-[11px] font-extrabold text-emerald-900">🟢 장전합격 적중</span>
-                    <span id="prePassWinRateBadge" class="text-xs font-black text-emerald-700 tabular-nums">0% (0승 0패)</span>
+                <div class="px-2 py-1.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-1 whitespace-nowrap">
+                    <span class="text-[10px] sm:text-[11px] font-extrabold text-emerald-900 shrink-0">🟢 장전합격</span>
+                    <span id="prePassWinRateBadge" class="text-[11px] sm:text-xs font-black text-emerald-700 tabular-nums">0% (0승 0패)</span>
                 </div>
             </div>
         </section>
@@ -399,12 +399,16 @@
                 <!-- 빠른 손절/익절가 계산기 -->
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                     <div class="text-xs font-extrabold text-slate-800">🧮 매수가 기준 빠른 익절(+3.5%) · 손절(-2.0%) 계산</div>
-                    <div class="flex items-center gap-2">
-                        <input type="number" id="calcBuyPrice" oninput="calcTargetPrices()" placeholder="매수가 입력 (원)"
-                            class="flex-1 px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600">
-                        <div class="text-xs font-extrabold tabular-nums">
-                            <span class="text-rose-600">익절: <b id="calcTakeProfit">-</b></span> /
-                            <span class="text-blue-600">손절: <b id="calcStopLoss">-</b></span>
+                    <input type="number" id="calcBuyPrice" oninput="calcTargetPrices()" placeholder="매수가 입력 (원)"
+                        class="w-full px-3 py-2 text-xs sm:text-sm font-bold bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-blue-600">
+                    <div class="grid grid-cols-2 gap-2 tabular-nums">
+                        <div class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold text-rose-800 whitespace-nowrap">익절 (+3.5%)</span>
+                            <b id="calcTakeProfit" class="text-xs font-black text-rose-600 whitespace-nowrap">-</b>
+                        </div>
+                        <div class="px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold text-blue-800 whitespace-nowrap">손절 (-2.0%)</span>
+                            <b id="calcStopLoss" class="text-xs font-black text-blue-600 whitespace-nowrap">-</b>
                         </div>
                     </div>
                 </div>
@@ -412,16 +416,16 @@
                 <!-- 오늘 루틴 요약 복사 & JSON 백업/복원 -->
                 <div class="grid grid-cols-3 gap-1.5">
                     <button type="button" onclick="copyDailySummaryText()"
-                        class="py-2 px-2 rounded-xl bg-slate-900 active:bg-slate-700 text-white text-xs font-extrabold">
-                        📋 오늘 요약복사
+                        class="py-2 px-1.5 rounded-xl bg-slate-900 active:bg-slate-700 text-white text-[11px] sm:text-xs font-extrabold whitespace-nowrap">
+                        📋 오늘요약
                     </button>
                     <button type="button" onclick="exportBackupData()"
-                        class="py-2 px-2 rounded-xl bg-blue-600 active:bg-blue-700 text-white text-xs font-extrabold">
-                        📤 데이터 백업
+                        class="py-2 px-1.5 rounded-xl bg-blue-600 active:bg-blue-700 text-white text-[11px] sm:text-xs font-extrabold whitespace-nowrap">
+                        📤 백업복사
                     </button>
                     <button type="button" onclick="toggleRestoreBox()"
-                        class="py-2 px-2 rounded-xl bg-emerald-600 active:bg-emerald-700 text-white text-xs font-extrabold">
-                        📥 데이터 복원
+                        class="py-2 px-1.5 rounded-xl bg-emerald-600 active:bg-emerald-700 text-white text-[11px] sm:text-xs font-extrabold whitespace-nowrap">
+                        📥 데이터복원
                     </button>
                 </div>
 
@@ -435,7 +439,7 @@
                     </button>
                 </div>
             </div>
-        </details>
+        </section>
 
     </main>
 
