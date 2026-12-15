@@ -1706,19 +1706,42 @@
                 return;
             }
             try {
-                const data = JSON.parse(raw);
+                // 텍스트 앞뒤에 혹시 불필요한 공백이나 따옴표가 섞여도 JSON 객체 부분만 안전하게 추출
+                const firstBrace = raw.indexOf('{');
+                const lastBrace = raw.lastIndexOf('}');
+                if (firstBrace === -1 || lastBrace === -1) throw new Error('Invalid JSON');
+                const cleanJson = raw.slice(firstBrace, lastBrace + 1);
+                const data = JSON.parse(cleanJson);
+
                 if (data.checks) {
-                    const normalizedChecks = (data.checks.date && data.checks.checked)
-                        ? { [data.checks.date]: data.checks.checked }
-                        : data.checks;
-                    localStorage.setItem(STORAGE_KEYS.CHECKS, JSON.stringify(normalizedChecks));
+                    const existingChecks = getAllChecksMap();
+                    if (data.checks.date && data.checks.checked) {
+                        existingChecks[data.checks.date] = data.checks.checked;
+                    } else if (typeof data.checks === 'object') {
+                        Object.assign(existingChecks, data.checks);
+                    }
+                    localStorage.setItem(STORAGE_KEYS.CHECKS, JSON.stringify(existingChecks));
                 }
-                if (Array.isArray(data.picks)) localStorage.setItem(STORAGE_KEYS.PICKS, JSON.stringify(data.picks));
-                if (data.memos) localStorage.setItem(STORAGE_KEYS.MEMOS, JSON.stringify(data.memos));
-                if (data.scans) localStorage.setItem(STORAGE_KEYS.SCANS, JSON.stringify(data.scans));
-                setActiveDate(activeDateStr);
-                showToast('데이터 복원이 완료되었습니다!', '✅');
+
+                let targetJumpDate = activeDateStr;
+                if (Array.isArray(data.picks)) {
+                    localStorage.setItem(STORAGE_KEYS.PICKS, JSON.stringify(data.picks));
+                    if (data.picks.length > 0 && data.picks[0].date) {
+                        targetJumpDate = data.picks[0].date;
+                    }
+                }
+                if (data.memos && typeof data.memos === 'object') {
+                    localStorage.setItem(STORAGE_KEYS.MEMOS, JSON.stringify(data.memos));
+                }
+                if (data.scans && typeof data.scans === 'object') {
+                    localStorage.setItem(STORAGE_KEYS.SCANS, JSON.stringify(data.scans));
+                }
+
+                setActiveDate(targetJumpDate);
+                document.getElementById('backupRestoreBox').classList.add('hidden');
+                showToast(`복원 완료! (${Array.isArray(data.picks) ? data.picks.length : 0}개 종목 불러옴)`, '✅');
             } catch (e) {
+                console.error(e);
                 showToast('올바른 JSON 백업 형식이 아닙니다.', '⚠️');
             }
         }
