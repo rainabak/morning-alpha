@@ -426,11 +426,37 @@
         // 1. 핵심 상수 및 매핑 사전
         // ==========================================
         const STORAGE_KEYS = {
-            CHECKS: 'morning_alpha_checks_v3',
-            PICKS: 'morning_alpha_picks_v3',
-            MEMOS: 'morning_alpha_memos_v3',
-            SCANS: 'morning_alpha_scans_v3'
+            CHECKS: 'morning_alpha_checks_v1',
+            PICKS: 'morning_alpha_picks_v1',
+            MEMOS: 'morning_alpha_memos_v1',
+            SCANS: 'morning_alpha_scans_v1'
         };
+
+        // 혹시 v3 키에 임시 저장된 데이터가 있다면 기존 v1 키로 안전하게 병합
+        function migrateLegacyStorageIfNeeded() {
+            try {
+                const v3Picks = JSON.parse(localStorage.getItem('morning_alpha_picks_v3') || '[]');
+                if (Array.isArray(v3Picks) && v3Picks.length > 0) {
+                    const v1Picks = JSON.parse(localStorage.getItem(STORAGE_KEYS.PICKS) || '[]');
+                    const existingIds = new Set(v1Picks.map(p => p.id));
+                    const merged = [...v1Picks, ...v3Picks.filter(p => !existingIds.has(p.id))];
+                    localStorage.setItem(STORAGE_KEYS.PICKS, JSON.stringify(merged));
+                    localStorage.removeItem('morning_alpha_picks_v3');
+                }
+                const v3Memos = JSON.parse(localStorage.getItem('morning_alpha_memos_v3') || '{}');
+                if (v3Memos && Object.keys(v3Memos).length > 0) {
+                    const v1Memos = JSON.parse(localStorage.getItem(STORAGE_KEYS.MEMOS) || '{}');
+                    localStorage.setItem(STORAGE_KEYS.MEMOS, JSON.stringify({ ...v3Memos, ...v1Memos }));
+                    localStorage.removeItem('morning_alpha_memos_v3');
+                }
+                const v3Scans = JSON.parse(localStorage.getItem('morning_alpha_scans_v3') || '{}');
+                if (v3Scans && Object.keys(v3Scans).length > 0) {
+                    const v1Scans = JSON.parse(localStorage.getItem(STORAGE_KEYS.SCANS) || '{}');
+                    localStorage.setItem(STORAGE_KEYS.SCANS, JSON.stringify({ ...v3Scans, ...v1Scans }));
+                    localStorage.removeItem('morning_alpha_scans_v3');
+                }
+            } catch (e) {}
+        }
 
         const US_TO_KR_MAP = {
             'NVDA': { name: '엔비디아', kr: ['SK하이닉스', '한미반도체', '이수페타시스'] },
@@ -1641,6 +1667,7 @@
 
         // 초기 실행
         window.addEventListener('DOMContentLoaded', () => {
+            migrateLegacyStorageIfNeeded();
             updateLiveClock();
             setInterval(updateLiveClock, 1000);
             setActiveDate(getTodayStr());
