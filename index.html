@@ -123,12 +123,12 @@
                     <button type="button" onclick="toggleReportGuide()" class="text-slate-600 font-bold px-2 py-0.5 bg-white rounded border border-indigo-200">닫기 ✕</button>
                 </div>
                 <div class="space-y-2.5">
-                    <p><b class="text-slate-950">① '신규(Not Rated → 매수)' 딱지:</b> 평소 증권사가 안 다루던 중소형주에 <b class="text-indigo-700">첫 매수 리포트</b>가 나오면 기관 수급이 들어오는 가장 강력한 신호입니다. (예: 한국피아이엠)</p>
-                    <p><b class="text-slate-950">② 목표가 20% 이상 대폭 상향:</b> 기존 목표주가를 크게 올리면서 제목에 <b class="text-indigo-700">"사상 최대 실적", "본격 턴어라운드", "신규 수주"</b> 같은 강한 표현이 붙은 종목을 보세요.</p>
-                    <p><b class="text-slate-950">③ 현재가와 목표가 차이(괴리율):</b> 현재 주가보다 증권사 목표가가 <b class="text-indigo-700">최소 30% 이상</b> 높게 남아 있어야 위로 올라갈 공간이 넉넉합니다.</p>
+                    <p><b class="text-slate-950">① 쌍끌이 추천(2개 증권사 동시 발간):</b> 같은 날 여러 증권사가 동시에 매수 리포트를 낸 종목(예: 삼성에스디에스)은 기관 수급이 집중되는 1순위 후보입니다.</p>
+                    <p><b class="text-slate-950">② AI 자동요약([AI])·기술평가 자동 제외:</b> 단순 기업개황 보고서(`서울평가정보`, `NICE평가정보`, `한국IR협의회 [AI]`)는 자동 제외하고 실제 애널리스트 추천만 뽑습니다.</p>
+                    <p><b class="text-slate-950">③ T+1일(2일 차) 연속 강세 패턴:</b> 전날 강하게 오른 리포트 종목은 다음 날도 기관 수급이 이어지는 경우가 많습니다.</p>
                 </div>
                 <div class="p-3 rounded-lg bg-white border border-indigo-200 text-xs font-bold text-slate-900">
-                    💡 꿀팁: 아래 '🔍 리포트 키워드 자동 스캐너'에 리포트 목록을 복사해 붙여넣으면 핵심 종목을 자동으로 골라줍니다!
+                    💡 꿀팁: 아래 '🔍 리포트 키워드 자동 스캐너'에 리포트 목록을 복사해 붙여넣으면 쌍끌이 추천 & 핵심 키워드 종목을 자동으로 골라줍니다!
                 </div>
             </div>
 
@@ -197,7 +197,7 @@
                         <span>📡 오늘 리포트 자동 불러오기 & 키워드 분석</span>
                     </button>
                     <p class="text-xs font-medium text-slate-600 leading-relaxed">
-                        버튼을 누르면 네이버 증권 리포트 최신 목록을 직접 읽어와 <b class="text-indigo-700">신규·반등·턴어라운드·상향·수주</b> 종목만 골라냅니다.
+                        버튼을 누르면 네이버 증권 리포트 최신 목록을 직접 읽어와 <b class="text-indigo-700">쌍끌이 추천 · 보안 · 피지컬AI · 수혜주 · 성장 · 상향</b> 종목만 골라냅니다. (`[AI]` 요약·기술평가 제외)
                     </p>
 
                     <!-- 추출 결과 영역 -->
@@ -237,6 +237,11 @@
 
             <!-- 초간단 입력 폼 -->
             <form id="pickForm" class="space-y-3.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <!-- 전날(T-1) 강세 리포트 승자 종목 원터치 이월 배너 -->
+                <div id="yesterdayWinnersBox" class="hidden p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
+                    <!-- JS 렌더링 -->
+                </div>
+
                 <!-- 간밤 미국 대장주·HOT테마 원터치 자동 등록 버튼 (11개 섹터) -->
                 <div>
                     <span class="block text-xs font-bold text-slate-700 mb-2">⚡ 간밤 미국장에서 뛴 종목·테마 터치 (한국 짝꿍 자동 등록):</span>
@@ -317,10 +322,11 @@
                     <span><span id="step3SectionPrefix">3️⃣ 오늘 담은 종목</span> (<b id="pickCountText" class="text-blue-600">0</b>개)</span>
                     <span class="block text-xs font-medium text-slate-600 mt-0.5"><b id="listDateLabel" class="text-slate-900">오늘</b> <span id="step3SectionSub">장전 수급 & 장 마감 복기</span></span>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <span id="winRateBadge" class="text-xs font-extrabold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800">적중률 -%</span>
-                    <span class="text-slate-500 text-sm group-open:rotate-180 transition-transform">▼</span>
+                <div class="flex flex-col items-end gap-1 shrink-0">
+                    <span id="winRateBadge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">적중률 -%</span>
+                    <span id="prePassWinRateBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">장전합격 -%</span>
                 </div>
+                <span class="text-slate-500 text-sm group-open:rotate-180 transition-transform">▼</span>
             </summary>
             <div class="px-4 pb-4 sm:px-5 sm:pb-5 pt-3 border-t border-slate-200 space-y-4">
 
@@ -369,11 +375,17 @@
                     💤 주말(토·일)에는 NXT 프리마켓 및 KRX 예상체결장이 열리지 않습니다. 월요일 아침 08:30 / 08:55에 캡처 입력 기능이 자동 활성화됩니다!
                 </div>
 
-                <!-- 담긴 종목 카드 목록 (개별 접기/펼치기 영역) -->
+                <!-- 담긴 종목 카드 목록 (개별 접기/펼치기 + 장전합격만 보기 필터) -->
                 <details class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden group/list">
-                    <summary class="px-3 py-2 text-xs font-extrabold text-slate-800 cursor-pointer list-none flex items-center justify-between bg-slate-100/80">
+                    <summary class="px-3 py-2 text-xs font-extrabold text-slate-800 cursor-pointer list-none flex items-center justify-between bg-slate-100/80 gap-2">
                         <span>📋 담은 종목 리스트 (<b id="pickListInnerCount" class="text-blue-600">0</b>종목)</span>
-                        <span class="text-slate-500 text-[11px] group-open/list:rotate-180 transition-transform">▼</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="filterPrePassBtn" onclick="event.preventDefault(); event.stopPropagation(); togglePrePassFilter();"
+                                class="text-[11px] font-extrabold px-2 py-0.5 rounded-md border border-slate-300 bg-white text-slate-700 transition">
+                                🟢 장전합격만 보기
+                            </button>
+                            <span class="text-slate-500 text-[11px] group-open/list:rotate-180 transition-transform">▼</span>
+                        </div>
                     </summary>
                     <div id="picksListContainer" class="p-2.5 space-y-2 border-t border-slate-200 bg-white">
                         <!-- JS 렌더링 -->
@@ -601,8 +613,29 @@
             { keywords: ['산업재', '방산', '항공'], label: '방산·조선·기계', kr: ['한화에어로스페이스', 'HD현대중공업'] }
         ];
 
-        const REPORT_KEYWORDS = ['신규', '반등', '턴어라운드', '상향', '사상 최대', '수주', '성장', '확대', '기대주', '본격화', '재평가'];
+        const REPORT_KEYWORDS = ['신규', '반등', '턴어라운드', '상향', '사상 최대', '수주', '성장', '확대', '기대주', '본격화', '재평가', '보안', '피지컬AI', 'Physical AI', '로봇', '수혜주'];
         const EXCLUDE_BROKERS = ['서울평가정보', 'NICE평가정보', '한국기업데이터', '나이스디앤비', '이크레더블'];
+
+        function isNoiseReport(broker, title) {
+            if (EXCLUDE_BROKERS.some(ex => broker.includes(ex))) return true;
+            if (title.trim().startsWith('[AI]')) return true;
+            return false;
+        }
+
+        function enrichConsensusReports(reports) {
+            const countByStock = {};
+            reports.forEach(r => {
+                countByStock[r.stock] = (countByStock[r.stock] || 0) + 1;
+            });
+            return reports.map(r => {
+                const count = countByStock[r.stock] || 1;
+                const kws = [...r.keywords];
+                if (count >= 2 && !kws.includes(`🔥쌍끌이(${count}곳)`)) {
+                    kws.unshift(`🔥쌍끌이(${count}곳)`);
+                }
+                return { ...r, consensusCount: count, keywords: kws };
+            });
+        }
 
         const STORAGE_KEY_CUSTOM_CODES = 'morning_alpha_custom_codes_v1';
         const KR_STOCK_CODES = {
@@ -1437,8 +1470,7 @@
                             const broker = tds[2].textContent.trim();
                             const date = tds[4].textContent.trim();
 
-                            const isTechEval = EXCLUDE_BROKERS.some(ex => broker.includes(ex));
-                            if (stockName && title && !isTechEval) {
+                            if (stockName && title && !isNoiseReport(broker, title)) {
                                 const foundKeywords = REPORT_KEYWORDS.filter(kw => title.includes(kw));
                                 allReports.push({
                                     stock: stockName,
@@ -1463,7 +1495,7 @@
                             const stockMatch = rawTitle.match(/^([가-힣a-zA-Z0-9&]+)\(/);
                             const stockName = stockMatch ? stockMatch[1] : rawTitle.split(/\s+/)[0];
 
-                            if (stockName && rawTitle) {
+                            if (stockName && rawTitle && !isNoiseReport(broker, rawTitle)) {
                                 const foundKeywords = REPORT_KEYWORDS.filter(kw => rawTitle.includes(kw));
                                 allReports.push({
                                     stock: stockName,
@@ -1483,9 +1515,12 @@
                 const yyDot = `${targetStr.slice(2, 4)}.${targetStr.slice(4, 6)}.${targetStr.slice(6, 8)}`;
                 const yyyyDot = `${targetStr.slice(0, 4)}.${targetStr.slice(4, 6)}.${targetStr.slice(6, 8)}`;
                 const targetDateReports = allReports.filter(r => r.date.includes(yyDot) || r.date.includes(yyyyDot));
-                const baseReports = targetDateReports.length > 0 ? targetDateReports : allReports;
+                const rawBaseReports = targetDateReports.length > 0 ? targetDateReports : allReports;
+                const baseReports = enrichConsensusReports(rawBaseReports);
 
-                const keywordMatches = baseReports.filter(r => r.keywords.length > 0);
+                const keywordMatches = baseReports
+                    .filter(r => r.keywords.length > 0)
+                    .sort((a, b) => (b.consensusCount || 1) - (a.consensusCount || 1));
                 const latestTop5 = baseReports.slice(0, 6);
 
                 let htmlOut = '';
@@ -1615,8 +1650,7 @@
                 }
 
                 if (stockName && title) {
-                    const isTechEval = EXCLUDE_BROKERS.some(ex => broker.includes(ex));
-                    const isExcluded = EXCLUDE_LABELS.includes(stockName) || broker === '코인투자' || isTechEval || stockName.length > 18 || stockName.includes('조회') || stockName.includes(' ');
+                    const isExcluded = EXCLUDE_LABELS.includes(stockName) || broker === '코인투자' || isNoiseReport(broker, title) || stockName.length > 18 || stockName.includes('조회') || stockName.includes(' ');
                     if (!isExcluded) {
                         const combinedText = `${stockName} ${title}`;
                         const foundKeywords = REPORT_KEYWORDS.filter(kw => combinedText.includes(kw));
@@ -1680,10 +1714,12 @@
             const targetDotDate = `${targetStr.slice(0, 4)}.${targetStr.slice(4, 6)}.${targetStr.slice(6, 8)}`;
             const targetDateBlocks = parsedBlocks.filter(b => b.reportDate === targetDotDate);
             const isDateFiltered = targetDateBlocks.length > 0;
-            const scopedBlocks = isDateFiltered ? targetDateBlocks : parsedBlocks;
+            const scopedBlocks = enrichConsensusReports(isDateFiltered ? targetDateBlocks : parsedBlocks);
 
-            // 키워드가 포함된 핵심 종목 필터링 (없으면 해당 날짜 전체 종목 표시)
-            const matchedBlocks = scopedBlocks.filter(b => b.keywords.length > 0);
+            // 키워드(쌍끌이 추천 포함)가 포함된 핵심 종목 필터링 (없으면 해당 날짜 전체 종목 표시)
+            const matchedBlocks = scopedBlocks
+                .filter(b => b.keywords.length > 0)
+                .sort((a, b) => (b.consensusCount || 1) - (a.consensusCount || 1));
             const displayList = matchedBlocks.length > 0 ? matchedBlocks : scopedBlocks.slice(0, 12);
 
             if (displayList.length === 0) {
@@ -1879,6 +1915,8 @@
         // ==========================================
         // 4. STEP 2: 관심종목 등록 및 저녁 복기
         // ==========================================
+        let showOnlyPrePass = false;
+
         function getPicks() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY_PICKS);
@@ -1891,6 +1929,80 @@
         function savePicks(picks) {
             localStorage.setItem(STORAGE_KEY_PICKS, JSON.stringify(picks));
             renderPicks();
+        }
+
+        function isItemPrePassed(item) {
+            const mType = item.marketType || 'NXT';
+            const krxVal = (item.krxRate !== undefined && item.krxRate !== null) ? Number(item.krxRate) : null;
+            const nxtVal = (item.nxtRate !== undefined && item.nxtRate !== null) ? Number(item.nxtRate) : null;
+            const preVal = (item.preRate !== undefined && item.preRate !== null) ? Number(item.preRate) : null;
+
+            if (krxVal !== null && !isNaN(krxVal)) {
+                return krxVal >= 2.0 && krxVal <= 6.5;
+            }
+            if (nxtVal !== null && !isNaN(nxtVal)) {
+                return nxtVal >= 2.5 && nxtVal <= 8.5;
+            }
+            if (preVal !== null && !isNaN(preVal)) {
+                return mType === 'NXT' ? (preVal >= 2.5 && preVal <= 8.5) : (preVal >= 2.0 && preVal <= 6.5);
+            }
+            return false;
+        }
+
+        function togglePrePassFilter() {
+            showOnlyPrePass = !showOnlyPrePass;
+            const btn = document.getElementById('filterPrePassBtn');
+            if (btn) {
+                if (showOnlyPrePass) {
+                    btn.classList.remove('bg-white', 'text-slate-700', 'border-slate-300');
+                    btn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-600');
+                } else {
+                    btn.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-600');
+                    btn.classList.add('bg-white', 'text-slate-700', 'border-slate-300');
+                }
+            }
+            renderPicks();
+        }
+
+        function renderYesterdayWinnersBanner() {
+            const box = document.getElementById('yesterdayWinnersBox');
+            if (!box) return;
+
+            const targetDate = activeDateStr || getTodayStr();
+            const allPicks = getPicks();
+            const pastDates = Array.from(new Set(allPicks.map(p => p.date)))
+                .filter(d => d && d < targetDate)
+                .sort((a, b) => b.localeCompare(a));
+
+            if (pastDates.length === 0) {
+                box.classList.add('hidden');
+                return;
+            }
+
+            const prevDate = pastDates[0];
+            const prevWinners = allPicks.filter(p => p.date === prevDate && p.result === 'win');
+
+            if (prevWinners.length === 0) {
+                box.classList.add('hidden');
+                return;
+            }
+
+            const winnerNames = Array.from(new Set(prevWinners.map(w => w.name)));
+            const alreadyAllAdded = isStockAlreadyPicked(winnerNames);
+
+            box.classList.remove('hidden');
+            box.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <span class="block text-xs font-extrabold text-indigo-950">🔁 직전일(${formatStrToReadable(prevDate)}) 강세 승자 T+1일 이월 (${winnerNames.length}종목)</span>
+                        <span class="block text-[11px] font-bold text-indigo-700 truncate mt-0.5">${winnerNames.join(', ')}</span>
+                    </div>
+                    <button type="button" onclick="quickAddPair('🔁 전일(${formatStrToReadable(prevDate)}) 강세 T+1', ${JSON.stringify(winnerNames).replace(/"/g, '&quot;')})"
+                        class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg shrink-0 transition ${alreadyAllAdded ? 'bg-emerald-600 text-white' : 'bg-indigo-600 active:bg-indigo-700 text-white'}">
+                        ${alreadyAllAdded ? '✓ 이월됨' : '+ 전체 이월'}
+                    </button>
+                </div>
+            `;
         }
 
         function selectReason(btnEl, reasonText) {
@@ -2248,23 +2360,43 @@
         function renderPicks() {
             const allPicks = getPicks();
             const targetDate = activeDateStr || getTodayStr();
-            const filteredPicks = allPicks.filter(p => p.date === targetDate);
+            const dayAllPicks = allPicks.filter(p => p.date === targetDate);
+            const filteredPicks = showOnlyPrePass ? dayAllPicks.filter(isItemPrePassed) : dayAllPicks;
 
-            // 전체 누적 적중률 계산
+            renderYesterdayWinnersBanner();
+
+            // 1. 전체 누적 적중률 계산
             const finished = allPicks.filter(p => p.result === 'win' || p.result === 'loss');
             const wins = allPicks.filter(p => p.result === 'win');
             const badge = document.getElementById('winRateBadge');
             if (finished.length > 0) {
                 const rate = Math.round((wins.length / finished.length) * 100);
-                badge.textContent = `누적 적중 ${rate}% (${wins.length}/${finished.length})`;
+                badge.textContent = `전체 적중 ${rate}% (${wins.length}/${finished.length})`;
             } else {
-                badge.textContent = `적중률 -%`;
+                badge.textContent = `전체 적중 -%`;
             }
 
-            document.getElementById('pickCountText').textContent = filteredPicks.length;
+            // 2. 장전 합격(매수후보/NXT안착) 전용 적중률 계산
+            const prePassFinished = finished.filter(isItemPrePassed);
+            const prePassWins = prePassFinished.filter(p => p.result === 'win');
+            const preBadge = document.getElementById('prePassWinRateBadge');
+            if (preBadge) {
+                if (prePassFinished.length > 0) {
+                    const preRate = Math.round((prePassWins.length / prePassFinished.length) * 100);
+                    preBadge.textContent = `장전합격 ${preRate}% (${prePassWins.length}/${prePassFinished.length})`;
+                } else {
+                    preBadge.textContent = `장전합격 -%`;
+                }
+            }
+
+            document.getElementById('pickCountText').textContent = dayAllPicks.length;
             const innerCountEl = document.getElementById('pickListInnerCount');
-            if (innerCountEl) innerCountEl.textContent = filteredPicks.length;
-            syncCopyQueue(targetDate, filteredPicks);
+            if (innerCountEl) {
+                innerCountEl.textContent = showOnlyPrePass
+                    ? `${filteredPicks.length}/${dayAllPicks.length}`
+                    : dayAllPicks.length;
+            }
+            syncCopyQueue(targetDate, dayAllPicks);
             const container = document.getElementById('picksListContainer');
 
             renderRecordedDateChips();
@@ -2272,7 +2404,9 @@
             if (filteredPicks.length === 0) {
                 container.innerHTML = `
                     <div class="text-center py-6 px-4 rounded-xl border border-dashed border-slate-300 text-sm font-medium text-slate-500">
-                        ${targetDate === getTodayStr() ? '아직 오늘 담은 종목이 없습니다.' : `${formatStrToReadable(targetDate)}에 기록된 종목이 없습니다.`}<br>위의 미국 대장주 버튼이나 직접 입력으로 추가해 보세요!
+                        ${showOnlyPrePass
+                            ? '장전 합격(+2.0%~+6.5%) 조건을 통과한 종목이 없습니다.'
+                            : (targetDate === getTodayStr() ? '아직 오늘 담은 종목이 없습니다.' : `${formatStrToReadable(targetDate)}에 기록된 종목이 없습니다.`)}
                     </div>
                 `;
                 return;
