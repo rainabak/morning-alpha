@@ -151,10 +151,13 @@
                     <div class="p-2.5 space-y-2 border-t border-blue-200 bg-white">
                         <div class="flex items-center justify-between gap-1.5 flex-wrap">
                             <label class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 active:bg-indigo-700 text-white text-xs font-extrabold shadow-sm">
-                                <span>📸 AI시황·HOT테마 캡처 올리기</span>
+                                <span>📸 해외증시·AI시황 캡처 올리기</span>
                                 <input type="file" accept="image/*" class="hidden" onchange="handleUsThemeImageUpload(event)">
                             </label>
                             <button type="button" onclick="clearNasdaqScanner()" class="text-[11px] font-bold text-slate-500 underline px-2 py-1">지우기</button>
+                        </div>
+                        <div class="text-[11px] font-medium text-slate-500 leading-snug">
+                            💡 <b>🌎 해외증시↗</b> 캡처(지수·구성종목) 또는 영웅문S# AI시황·HOT테마 캡처 모두 인식됩니다.
                         </div>
                         <div id="usOcrStatus" class="hidden text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1.5 rounded-lg"></div>
                         <textarea id="nasdaqPasteInput" rows="3"
@@ -805,16 +808,40 @@
         // ==========================================
         // 5. 미국 증시 · AI시황 · HOT테마 분석기
         // ==========================================
+        async function preprocessImageForOcr(file) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                const url = URL.createObjectURL(file);
+                img.onload = () => {
+                    const scale = img.width < 1100 ? 1.8 : 1.3;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    const ctx = canvas.getContext('2d');
+                    ctx.filter = 'contrast(1.25) grayscale(1)';
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    URL.revokeObjectURL(url);
+                    resolve(canvas);
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    resolve(file);
+                };
+                img.src = url;
+            });
+        }
+
         async function handleUsThemeImageUpload(event) {
             const file = event.target.files?.[0];
             if (!file) return;
             const statusEl = document.getElementById('usOcrStatus');
             statusEl.classList.remove('hidden');
-            statusEl.textContent = '⏳ 이미지에서 지수·HOT테마 텍스트를 읽는 중...';
+            statusEl.textContent = '⏳ 해외증시·시황 캡처 이미지를 선명하게 보정 후 읽는 중...';
             try {
-                const { data: { text } } = await Tesseract.recognize(file, 'kor+eng');
+                const processedSource = await preprocessImageForOcr(file);
+                const { data: { text } } = await Tesseract.recognize(processedSource, 'kor+eng');
                 document.getElementById('nasdaqPasteInput').value = text;
-                statusEl.textContent = '✅ 텍스트 추출 완료! 자동 분석 결과를 확인하세요.';
+                statusEl.textContent = '✅ 캡처 텍스트 추출 완료! 지수·주도주·테마 분석 결과를 확인하세요.';
                 scanNasdaqPaste();
             } catch (err) {
                 statusEl.textContent = '⚠️ 이미지 인식 중 오류가 발생했습니다.';
@@ -838,13 +865,25 @@
             }
 
             let indexAlertHtml = '';
-            const soxMatch = rawText.match(/필라델피아 반도체[\s\S]{0,80}?([+-]?\d+\.\d+%|\(\d+\.\d+%\))/);
+            // 네이버 해외증시(.SOX) 모바일 화면 특유의 "8,794.95 -433.2(4.69%)" 또는 "+372.89(4.24%)" 패턴 인식
+            const soxMobileMatch = rawText.match(/(?:필라델피아\s*반도체|SOX)[\s\S]{0,120}?([+-]\s*[\d,.]+)\s*\(\s*(\d+\.\d+)\s*%\s*\)/i);
+            const soxFallbackMatch = rawText.match(/(?:필라델피아\s*반도체|SOX)[\s\S]{0,90}?([+-]?\d+\.\d+%|\(\d+\.\d+%\))/i);
             const nasdaqMatch = rawText.match(/나스닥은?\s*(\d+\.\d+%)\s*(하락|상승)/);
             let isCrashDay = false;
 
-            if (soxMatch) {
-                const isNeg = rawText.slice(soxMatch.index, soxMatch.index + 80).includes('-');
-                const pctVal = parseFloat(soxMatch[1].replace(/[()%+-]/g, '')) * (isNeg ? -1 : 1);
+            if (soxMobileMatch) {
+                const diffStr = soxMobileMatch[1].replace(/\s+/g, '');
+                const isNeg = diffStr.startsWith('-');
+                const pctVal = parseFloat(soxMobileMatch[2]) * (isNeg ? -1 : 1);
+                if (pctVal <= -2.5) isCrashDay = true;
+                indexAlertHtml = `<div class="p-2.5 rounded-xl border ${pctVal <= -2.5 ? 'bg-rose-50 border-rose-300 text-rose-950' : pctVal >= 1.5 ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-slate-50 border-slate-300 text-slate-900'} text-xs font-extrabold">
+                    📊 필라델피아 반도체(SOX): <span class="${pctVal >= 0 ? 'text-rose-600' : 'text-blue-600'}">${pctVal > 0 ? '+' : ''}${pctVal.toFixed(2)}%</span>
+                    ${isCrashDay ? '<div class="text-[11px] font-bold text-rose-700 mt-1">🚨 급락장 방어 모드 가동: +5% 이상 슈퍼 주도주 및 방어 테마만 선별합니다.</div>' : ''}
+                </div>`;
+            } else if (soxFallbackMatch) {
+                const snippet = rawText.slice(soxFallbackMatch.index, soxFallbackMatch.index + 90);
+                const isNeg = snippet.includes('-') || snippet.includes('▼') || snippet.includes('하락');
+                const pctVal = parseFloat(soxFallbackMatch[1].replace(/[()%+-]/g, '')) * (isNeg ? -1 : 1);
                 if (pctVal <= -2.5) isCrashDay = true;
                 indexAlertHtml = `<div class="p-2.5 rounded-xl border ${pctVal <= -2.5 ? 'bg-rose-50 border-rose-300 text-rose-950' : pctVal >= 1.5 ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-slate-50 border-slate-300 text-slate-900'} text-xs font-extrabold">
                     📊 필라델피아 반도체(SOX): <span class="${pctVal >= 0 ? 'text-rose-600' : 'text-blue-600'}">${pctVal > 0 ? '+' : ''}${pctVal.toFixed(2)}%</span>
@@ -877,6 +916,47 @@
                         if (matchedKr.length > 0 && !detectedThemes.some(x => x.theme === tName)) {
                             detectedThemes.push({ theme: tName, pct: themeMatch[2], kr: matchedKr });
                         }
+                    }
+                }
+            }
+
+            const topMovers = [];
+            const minThreshold = isCrashDay ? 5.0 : 2.2;
+            for (let i = 0; i < lines.length; i++) {
+                const tickerKey = Object.keys(US_TO_KR_MAP).find(k => lines[i] === k || lines[i].includes(`(${k})`) || lines[i].endsWith(k));
+                if (tickerKey) {
+                    const block = lines.slice(i, i + 6).join(' ');
+                    // 1) 네이버 모바일 구성종목 괄호형 "+28.14(8.72%)" 우선 파싱
+                    const parenPctMatch = block.match(/([+-]\s*[\d,.]+)\s*\(\s*(\d+\.\d+)\s*%\s*\)/);
+                    // 2) 시간외 After 가격 비교 ("$269.79 After 270.97")
+                    const afterPriceMatch = block.match(/\$\s*([\d,.]+)[\s\S]{0,25}?After\s*([\d,.]+)/i);
+                    // 3) 일반 퍼센트 표기
+                    const pctMatches = block.match(/([+-]?\d+\.\d+%)/g);
+
+                    let val = null;
+                    let subTag = '';
+                    if (parenPctMatch) {
+                        const isNeg = parenPctMatch[1].trim().startsWith('-');
+                        val = parseFloat(parenPctMatch[2]) * (isNeg ? -1 : 1);
+                    } else if (afterPriceMatch) {
+                        const regP = parseFloat(afterPriceMatch[1].replace(/,/g, ''));
+                        const aftP = parseFloat(afterPriceMatch[2].replace(/,/g, ''));
+                        if (regP > 0 && aftP > 0) {
+                            val = ((aftP - regP) / regP) * 100;
+                            subTag = ' (After시간외)';
+                        }
+                    } else if (pctMatches) {
+                        const isNeg = block.includes(`-${pctMatches[0].replace(/[+-]/g, '')}`);
+                        val = parseFloat(pctMatches[0].replace(/[+-]/g, '')) * (isNeg ? -1 : 1);
+                    }
+
+                    if (val !== null && val >= minThreshold && !topMovers.some(m => m.ticker === tickerKey)) {
+                        topMovers.push({
+                            ticker: tickerKey,
+                            name: US_TO_KR_MAP[tickerKey].name,
+                            pct: `${val >= 0 ? '+' : ''}${val.toFixed(2)}%${subTag}`,
+                            kr: US_TO_KR_MAP[tickerKey].kr
+                        });
                     }
                 }
             }
