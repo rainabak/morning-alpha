@@ -2281,6 +2281,7 @@
             container.innerHTML = filteredPicks.map(item => {
                 const isWin = item.result === 'win';
                 const isLoss = item.result === 'loss';
+                const isFlat = item.result === 'flat';
                 const mType = item.marketType || 'NXT';
                 const nxtVal = (item.nxtRate !== undefined && item.nxtRate !== null)
                     ? item.nxtRate
@@ -2293,8 +2294,8 @@
                 const effectiveType = krxVal !== '' ? 'KRX' : mType;
 
                 return `
-                    <div class="px-2.5 py-2 rounded-xl border ${isWin ? 'bg-rose-50 border-rose-300' : isLoss ? 'bg-blue-50 border-blue-300' : 'bg-white border-slate-300'} space-y-1.5 transition">
-                        <!-- 1줄차: 종목명 + 사유 + 네이버 + 올랐다/내렸다 + 삭제 -->
+                    <div class="px-2.5 py-2 rounded-xl border ${isWin ? 'bg-rose-50 border-rose-300' : isLoss ? 'bg-blue-50 border-blue-300' : isFlat ? 'bg-slate-100 border-slate-400' : 'bg-white border-slate-300'} space-y-1.5 transition">
+                        <!-- 1줄차: 종목명 + 사유 + 네이버 + 올랐다/보합/내렸다 + 삭제 -->
                         <div class="flex items-center justify-between gap-1.5">
                             <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
                                 <span class="text-sm font-extrabold text-slate-950 truncate">${escapeHtml(item.name)}</span>
@@ -2308,6 +2309,10 @@
                                 <button type="button" onclick="updatePickResult(${item.id}, 'win')"
                                     class="text-[11px] font-extrabold px-2 py-1 rounded border transition ${isWin ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-50 text-slate-700 border-slate-300 active:bg-rose-50'}">
                                     🔥올랐다
+                                </button>
+                                <button type="button" onclick="updatePickResult(${item.id}, 'flat')"
+                                    class="text-[11px] font-extrabold px-2 py-1 rounded border transition ${isFlat ? 'bg-slate-700 text-white border-slate-700' : 'bg-slate-50 text-slate-700 border-slate-300 active:bg-slate-200'}">
+                                    ➖보합
                                 </button>
                                 <button type="button" onclick="updatePickResult(${item.id}, 'loss')"
                                     class="text-[11px] font-extrabold px-2 py-1 rounded border transition ${isLoss ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-700 border-slate-300 active:bg-blue-50'}">
@@ -2508,7 +2513,7 @@
                     const rateStr = (p.preRate !== undefined && p.preRate !== null && p.preRate !== '')
                         ? ` | 장전 ${p.preRate > 0 ? '+' : ''}${p.preRate}%`
                         : '';
-                    const resStr = p.result === 'win' ? ' ➔ 🔥올랐다' : (p.result === 'loss' ? ' ➔ 💧내렸다' : '');
+                    const resStr = p.result === 'win' ? ' ➔ 🔥올랐다' : (p.result === 'loss' ? ' ➔ 💧내렸다' : (p.result === 'flat' ? ' ➔ ➖보합' : ''));
                     lines.push(`${idx + 1}. ${p.name} [${mLabel}] (${p.reason}${rateStr})${resStr}`);
                 });
             }
