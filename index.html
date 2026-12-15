@@ -1265,6 +1265,29 @@
                     kr: th.kr
                 })),
                 ...topMovers.map(s => ({
+                    krName: s.krName,
+                    ticker: s.ticker,
+                    pctLabel: (s.regularPct !== null && s.regularPct >= minRegularThreshold)
+                        ? `정규장 +${s.regularPct.toFixed(2)}%`
+                        : `After +${(s.afterDiffPct || 0).toFixed(2)}%`,
+                    kr: s.pairInfo ? s.pairInfo.kr : []
+                }))
+            ];
+
+            resultContainer.innerHTML = htmlOut;
+            saveDailyScanLog('us', rawText, combinedSavedItems);
+            showToast(`해외증시·테마 분석 완료! (${combinedSavedItems.length}건 포착)`);
+        }
+
+        function clearNasdaqScanner() {
+            const inputEl = document.getElementById('nasdaqPasteInput');
+            const resEl = document.getElementById('nasdaqScanResults');
+            const progEl = document.getElementById('usOcrProgressBox');
+            if (inputEl) inputEl.value = '';
+            if (resEl) resEl.innerHTML = '';
+            if (progEl) progEl.classList.add('hidden');
+        }
+
         // 스캔 결과 카드에서 담기/추가됨 버튼 클릭 시 토글(추가 <-> 삭제) 동작
         function handleAddFromScanBtn(btnEl, reasonLabel, stockNames) {
             const targetDate = activeDateStr || getTodayStr();
