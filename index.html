@@ -326,10 +326,19 @@
 
             <!-- 담긴 종목 리스트 & 저녁 복기 버튼 -->
             <div class="space-y-3">
-                <div class="flex items-center justify-between gap-2 text-xs font-bold text-slate-600 px-1">
-                    <button type="button" onclick="copyTodayStockNames()" class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 active:bg-blue-100 transition">
-                        📋 종목명 전체 복사
-                    </button>
+                <!-- 순차 1개씩 종목복사 큐 바 -->
+                <div class="p-2.5 rounded-xl bg-blue-50/80 border border-blue-200 flex items-center justify-between gap-2">
+                    <div id="copyQueueNamesDisplay" class="flex-1 min-w-0 text-xs font-extrabold text-slate-800 leading-relaxed break-words">
+                        <!-- JS 렌더링: 종목1, 종목2, 종목3... -->
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="copyNextStockName()" id="copyNextStockBtn" class="text-xs font-extrabold px-3 py-1.5 rounded-lg bg-blue-600 active:bg-blue-700 text-white shadow-2xs transition">
+                            📋 종목복사
+                        </button>
+                        <button type="button" onclick="resetCopyQueue()" id="resetCopyQueueBtn" class="hidden text-[11px] font-bold px-2 py-1.5 rounded-lg bg-white border border-blue-300 text-blue-800 active:bg-blue-100" title="복사 대기열 다시 채우기">
+                            ↺
+                        </button>
+                    </div>
                 </div>
 
                 <!-- 📸 영웅문S# 관심종목 캡처 일괄 자동 입력 박스 (주말 휴장일엔 자동 숨김) -->
@@ -1996,21 +2005,89 @@
             showToast('종목이 삭제되었습니다.');
         }
 
-        function copyTodayStockNames() {
-            const targetDate = activeDateStr || getTodayStr();
-            const dayPicks = getPicks().filter(p => p.date === targetDate);
-            if (dayPicks.length === 0) {
-                showToast('복사할 종목이 아직 없습니다.');
+        // 순차 1개씩 종목명 복사 큐 관리 (날짜별 표시 남은 목록)
+        let copyQueueByDate = {};
+
+        function syncCopyQueue(targetDate, dayPicks) {
+            const currentNames = dayPicks.map(p => p.name);
+            if (!copyQueueByDate[targetDate]) {
+                copyQueueByDate[targetDate] = [...currentNames];
+            } else {
+                // 삭제된 종목 제거 & 새로 추가된 종목 뒤에 붙이기
+                const filtered = copyQueueByDate[targetDate].filter(n => currentNames.includes(n));
+                const newlyAdded = currentNames.filter(n => !filtered.includes(n) && !(copyQueueByDate[targetDate + '_copied'] || []).includes(n));
+                copyQueueByDate[targetDate] = [...filtered, ...newlyAdded];
+            }
+            renderCopyQueueBar(targetDate, currentNames.length);
+        }
+
+        function renderCopyQueueBar(targetDate, totalCount) {
+            const displayEl = document.getElementById('copyQueueNamesDisplay');
+            const copyBtn = document.getElementById('copyNextStockBtn');
+            const resetBtn = document.getElementById('resetCopyQueueBtn');
+            if (!displayEl) return;
+
+            const queue = copyQueueByDate[targetDate] || [];
+            if (totalCount === 0) {
+                displayEl.innerHTML = `<span class="text-slate-400 font-medium">담긴 종목이 없습니다.</span>`;
+                if (copyBtn) copyBtn.disabled = true;
+                if (resetBtn) resetBtn.classList.add('hidden');
                 return;
             }
-            const joinedNames = dayPicks.map(p => p.name).join(', ');
+
+            if (queue.length === 0) {
+                displayEl.innerHTML = `<span class="text-emerald-700">✅ 모든 종목 복사 완료!</span>`;
+                if (copyBtn) copyBtn.disabled = true;
+                if (resetBtn) resetBtn.classList.remove('hidden');
+            } else {
+                displayEl.innerHTML = queue.map((name, idx) =>
+                    idx === 0
+                        ? `<span class="text-blue-700 underline decoration-2 underline-offset-2">${escapeHtml(name)}</span>`
+                        : `<span>${escapeHtml(name)}</span>`
+                ).join(', ');
+                if (copyBtn) copyBtn.disabled = false;
+                if (queue.length < totalCount && resetBtn) {
+                    resetBtn.classList.remove('hidden');
+                } else if (resetBtn) {
+                    resetBtn.classList.add('hidden');
+                }
+            }
+        }
+
+        function copyNextStockName() {
+            const targetDate = activeDateStr || getTodayStr();
+            const dayPicks = getPicks().filter(p => p.date === targetDate);
+            if (!copyQueueByDate[targetDate]) {
+                copyQueueByDate[targetDate] = dayPicks.map(p => p.name);
+            }
+            const queue = copyQueueByDate[targetDate];
+            if (!queue || queue.length === 0) {
+                showToast('복사할 남은 종목이 없습니다.');
+                return;
+            }
+
+            const nextName = queue.shift();
+            if (!copyQueueByDate[targetDate + '_copied']) copyQueueByDate[targetDate + '_copied'] = [];
+            copyQueueByDate[targetDate + '_copied'].push(nextName);
+
             const tempInput = document.createElement('textarea');
-            tempInput.value = joinedNames;
+            tempInput.value = nextName;
             document.body.appendChild(tempInput);
             tempInput.select();
             document.execCommand('copy');
             document.body.removeChild(tempInput);
-            showToast(`종목명 ${dayPicks.length}개 복사 완료! (${joinedNames})`);
+
+            renderCopyQueueBar(targetDate, dayPicks.length);
+            showToast(`'${nextName}' 복사 완료! (남은 종목 ${queue.length}개)`);
+        }
+
+        function resetCopyQueue() {
+            const targetDate = activeDateStr || getTodayStr();
+            const dayPicks = getPicks().filter(p => p.date === targetDate);
+            copyQueueByDate[targetDate] = dayPicks.map(p => p.name);
+            copyQueueByDate[targetDate + '_copied'] = [];
+            renderCopyQueueBar(targetDate, dayPicks.length);
+            showToast('복사 대기열이 다시 채워졌습니다.');
         }
 
         function updatePreRate(id, val, targetField = 'krxRate') {
@@ -2187,6 +2264,7 @@
             document.getElementById('pickCountText').textContent = filteredPicks.length;
             const innerCountEl = document.getElementById('pickListInnerCount');
             if (innerCountEl) innerCountEl.textContent = filteredPicks.length;
+            syncCopyQueue(targetDate, filteredPicks);
             const container = document.getElementById('picksListContainer');
 
             renderRecordedDateChips();
