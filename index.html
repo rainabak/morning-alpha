@@ -265,7 +265,7 @@
         </details>
 
         <!-- 3️⃣ 3단계: 오늘 담은 종목 (순차 복사 큐 + NXT/KRX 캡처 + 애프터마켓 체크 + 종목 리스트) -->
-        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
+        <details id="step3Details" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
             <summary class="px-3.5 py-3 bg-blue-950 text-white cursor-pointer list-none flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                     <span id="step3SectionTitle" class="text-sm sm:text-base font-black truncate">3️⃣ 오늘 담은 종목 (<b id="todayPickCountBadge" class="text-amber-300">0</b>종목)</span>
@@ -326,7 +326,7 @@
                 </details>
 
                 <!-- 📋 담긴 종목 리스트 (개별 접기/펼치기 + 장전합격만 보기 필터) -->
-                <details class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden group/list">
+                <details id="picksListDetails" class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden group/list">
                     <summary class="px-3 py-2 text-xs font-extrabold text-slate-800 cursor-pointer list-none flex items-center justify-between bg-slate-100 gap-2">
                         <span>📋 담은 종목 리스트 (<b id="listCountInner" class="text-blue-700">0</b>종목)</span>
                         <div class="flex items-center gap-1.5">
@@ -432,6 +432,46 @@
             SCANS: 'morning_alpha_scans_v1'
         };
 
+        // 기존 기기 백업 데이터 (localStorage가 비어있는 새 환경에서도 즉시 조회되도록 기본 내장)
+        const DEFAULT_SEED_DATA = {
+            checks: {
+                "20261215": { "step_us": true, "step_report": true, "step_pre": true }
+            },
+            picks: [
+                {"id":1797296405179,"date":"20261215","name":"NAVER","reason":"📑 리포트(성장)","result":"loss"},
+                {"id":1797296404010,"date":"20261215","name":"한선엔지니어링","reason":"📑 리포트(성장)","result":"win"},
+                {"id":1797296124998,"date":"20261215","name":"제닉","reason":"📑 리포트(성장)","result":"win"},
+                {"id":1797292726276,"date":"20261215","name":"HL만도","reason":"🔥 美테마(자동차 및 부품) ➔ 완성차·전장부품","result":"win"},
+                {"id":1797292726275,"date":"20261215","name":"기아","reason":"🔥 美테마(자동차 및 부품) ➔ 완성차·전장부품","result":"loss"},
+                {"id":1797292726274,"date":"20261215","name":"현대차","reason":"🔥 美테마(자동차 및 부품) ➔ 완성차·전장부품","result":"loss"},
+                {"id":1797288925779,"date":"20261215","name":"씨피시스템","reason":"📑 리포트(성장)","result":"win","marketType":"KRX","krxRate":-2.07,"preRate":-2.07},
+                {"id":1797288925369,"date":"20261215","name":"덕양에너젠","reason":"📑 리포트(반등)","result":"flat","marketType":"KRX"},
+                {"id":1797288924345,"date":"20261215","name":"LS에코에너지","reason":"📑 리포트(성장)","result":"win"},
+                {"id":1797288923852,"date":"20261215","name":"피앤에스로보틱스","reason":"📑 리포트(성장)","result":"loss","marketType":"KRX","krxRate":-1.39,"preRate":-1.39},
+                {"id":1797288922498,"date":"20261215","name":"도우인시스","reason":"📑 리포트(성장)","result":"win","marketType":"NXT","nxtRate":-0.29,"preRate":-1.1,"krxRate":-1.1},
+                {"id":1797288922130,"date":"20261215","name":"선익시스템","reason":"📑 리포트(성장)","result":"win","marketType":"KRX","krxRate":-1.1,"preRate":-1.1},
+                {"id":1797288897182,"date":"20261215","name":"SJG세종","reason":"📑 리포트(확대)","result":"flat"},
+                {"id":1797288896697,"date":"20261215","name":"쓰리에이로직스","reason":"📑 리포트(성장)","result":"loss","marketType":"KRX","krxRate":2.03,"preRate":2.03},
+                {"id":1797288896256,"date":"20261215","name":"롯데이노베이트","reason":"📑 리포트(성장)","result":"win","marketType":"NXT","nxtRate":0.96,"preRate":2.03,"krxRate":2.03},
+                {"id":1797207711821,"date":"20261214","name":"제닉","reason":"📑 리포트(성장)","result":"win"},
+                {"id":1797207711037,"date":"20261214","name":"도우인시스","reason":"📑 리포트(성장)","result":"win"},
+                {"id":1797207710229,"date":"20261214","name":"선익시스템","reason":"📑 리포트(성장)","result":"win"},
+                {"id":1797207709073,"date":"20261214","name":"SJG세종","reason":"📑 리포트(확대)","result":"win"},
+                {"id":1797207708668,"date":"20261214","name":"쓰리에이로직스","reason":"📑 리포트(성장)","result":"win"},
+                {"id":1797207708198,"date":"20261214","name":"롯데이노베이트","reason":"📑 리포트(성장)","result":"win"},
+                {"id":1796949000884,"date":"20261211","name":"우진아이엔에스","reason":"📑 리포트(확대)","result":"loss","marketType":"KRX"},
+                {"id":1796949000381,"date":"20261211","name":"화천기공","reason":"📑 리포트(확대)","result":"loss","marketType":"KRX"},
+                {"id":1796948999063,"date":"20261211","name":"포스뱅크","reason":"📑 리포트(확대)","result":"loss","marketType":"KRX"},
+                {"id":1796948998550,"date":"20261211","name":"노루홀딩스","reason":"📑 리포트(확대)","result":"loss","marketType":"NXT"},
+                {"id":1796948998033,"date":"20261211","name":"일양약품","reason":"📑 리포트(확대)","result":"loss","marketType":"KRX"},
+                {"id":1796948997573,"date":"20261211","name":"LS에코에너지","reason":"📑 리포트(성장)","result":"loss","marketType":"NXT"},
+                {"id":1796948997059,"date":"20261211","name":"피앤에스로보틱스","reason":"📑 리포트(성장)","result":"loss","marketType":"KRX"}
+            ],
+            memos: {
+                "20261211": "** 핵심 교훈 2가지! **\n1) 지수 급락일(필라델피아 반도체 -4% 이상)에는 반도체 짝꿍 매매 금지: 아무리 After가 +0.5% 올라도 정규장이 폭락했으면 시초가 갭하락을 피할 수 없다.\n2) 예상체결가가 전부 마이너스면 '현금 보유'가 최고 수익: 12개 모두 마이너스 출발한 날은 억지로 종목을 고르지 않고 쉬는 날이다. "
+            }
+        };
+
         // 기기에 저장된 모든 레거시/버전별 morning_alpha_* 키를 탐색해 v1으로 안전하게 통합
         function migrateLegacyStorageIfNeeded() {
             try {
@@ -439,63 +479,68 @@
 
                 // 1) Picks 통합
                 const pickKeys = allKeys.filter(k => k.startsWith('morning_alpha_picks') && k !== STORAGE_KEYS.PICKS);
-                if (pickKeys.length > 0) {
-                    const currentPicks = JSON.parse(localStorage.getItem(STORAGE_KEYS.PICKS) || '[]');
-                    const seenIds = new Set(currentPicks.map(p => String(p.id)));
-                    const seenDateName = new Set(currentPicks.map(p => `${p.date}_${p.name}`));
+                const currentPicks = JSON.parse(localStorage.getItem(STORAGE_KEYS.PICKS) || '[]');
+                const seenIds = new Set(currentPicks.map(p => String(p.id)));
+                const seenDateName = new Set(currentPicks.map(p => `${p.date}_${p.name}`));
 
-                    pickKeys.forEach(k => {
-                        try {
-                            const arr = JSON.parse(localStorage.getItem(k) || '[]');
-                            if (Array.isArray(arr)) {
-                                arr.forEach(item => {
-                                    if (!item || !item.name) return;
-                                    const keyStr = `${item.date}_${item.name}`;
-                                    if (!seenIds.has(String(item.id)) && !seenDateName.has(keyStr)) {
-                                        currentPicks.push(item);
-                                        seenIds.add(String(item.id));
-                                        seenDateName.add(keyStr);
-                                    }
-                                });
-                            }
-                        } catch (e) {}
-                    });
-                    localStorage.setItem(STORAGE_KEYS.PICKS, JSON.stringify(currentPicks));
+                pickKeys.forEach(k => {
+                    try {
+                        const arr = JSON.parse(localStorage.getItem(k) || '[]');
+                        if (Array.isArray(arr)) {
+                            arr.forEach(item => {
+                                if (!item || !item.name) return;
+                                const keyStr = `${item.date}_${item.name}`;
+                                if (!seenIds.has(String(item.id)) && !seenDateName.has(keyStr)) {
+                                    currentPicks.push(item);
+                                    seenIds.add(String(item.id));
+                                    seenDateName.add(keyStr);
+                                }
+                            });
+                        }
+                    } catch (e) {}
+                });
+
+                // 기존 기기에 저장된 데이터가 전혀 없는 경우 기본 백업 데이터 시드 주입
+                if (currentPicks.length === 0) {
+                    DEFAULT_SEED_DATA.picks.forEach(item => currentPicks.push(item));
                 }
+                localStorage.setItem(STORAGE_KEYS.PICKS, JSON.stringify(currentPicks));
 
                 // 2) Checks 통합
                 const checkKeys = allKeys.filter(k => k.startsWith('morning_alpha_checks') && k !== STORAGE_KEYS.CHECKS);
-                if (checkKeys.length > 0) {
-                    const currentChecks = getAllChecksMap();
-                    checkKeys.forEach(k => {
-                        try {
-                            const raw = JSON.parse(localStorage.getItem(k) || '{}');
-                            if (raw && raw.date && raw.checked) {
-                                currentChecks[raw.date] = { ...raw.checked, ...(currentChecks[raw.date] || {}) };
-                            } else if (raw && typeof raw === 'object') {
-                                Object.assign(currentChecks, raw);
-                            }
-                        } catch (e) {}
-                    });
-                    localStorage.setItem(STORAGE_KEYS.CHECKS, JSON.stringify(currentChecks));
+                const currentChecks = getAllChecksMap();
+                checkKeys.forEach(k => {
+                    try {
+                        const raw = JSON.parse(localStorage.getItem(k) || '{}');
+                        if (raw && raw.date && raw.checked) {
+                            currentChecks[raw.date] = { ...raw.checked, ...(currentChecks[raw.date] || {}) };
+                        } else if (raw && typeof raw === 'object') {
+                            Object.assign(currentChecks, raw);
+                        }
+                    } catch (e) {}
+                });
+                if (Object.keys(currentChecks).length === 0) {
+                    Object.assign(currentChecks, DEFAULT_SEED_DATA.checks);
                 }
+                localStorage.setItem(STORAGE_KEYS.CHECKS, JSON.stringify(currentChecks));
 
                 // 3) Memos 통합
                 const memoKeys = allKeys.filter(k => k.startsWith('morning_alpha_memos') && k !== STORAGE_KEYS.MEMOS);
-                if (memoKeys.length > 0) {
-                    const currentMemos = JSON.parse(localStorage.getItem(STORAGE_KEYS.MEMOS) || '{}');
-                    memoKeys.forEach(k => {
-                        try {
-                            const obj = JSON.parse(localStorage.getItem(k) || '{}');
-                            if (obj && typeof obj === 'object') {
-                                Object.entries(obj).forEach(([d, txt]) => {
-                                    if (txt && !currentMemos[d]) currentMemos[d] = txt;
-                                });
-                            }
-                        } catch (e) {}
-                    });
-                    localStorage.setItem(STORAGE_KEYS.MEMOS, JSON.stringify(currentMemos));
+                const currentMemos = JSON.parse(localStorage.getItem(STORAGE_KEYS.MEMOS) || '{}');
+                memoKeys.forEach(k => {
+                    try {
+                        const obj = JSON.parse(localStorage.getItem(k) || '{}');
+                        if (obj && typeof obj === 'object') {
+                            Object.entries(obj).forEach(([d, txt]) => {
+                                if (txt && !currentMemos[d]) currentMemos[d] = txt;
+                            });
+                        }
+                    } catch (e) {}
+                });
+                if (Object.keys(currentMemos).length === 0) {
+                    Object.assign(currentMemos, DEFAULT_SEED_DATA.memos);
                 }
+                localStorage.setItem(STORAGE_KEYS.MEMOS, JSON.stringify(currentMemos));
 
                 // 4) Scans 통합
                 const scanKeys = allKeys.filter(k => k.startsWith('morning_alpha_scans') && k !== STORAGE_KEYS.SCANS);
@@ -1473,6 +1518,14 @@
             if (badgeEl) badgeEl.textContent = dayAllPicks.length;
             const innerCountEl = document.getElementById('listCountInner');
             if (innerCountEl) innerCountEl.textContent = filteredPicks.length;
+
+            // 담긴 종목이 존재하면 3번 카드와 내부 리스트를 자동으로 펼쳐 바로 확인 가능하게 처리
+            if (dayAllPicks.length > 0) {
+                const step3El = document.getElementById('step3Details');
+                const listEl = document.getElementById('picksListDetails');
+                if (step3El) step3El.open = true;
+                if (listEl) listEl.open = true;
+            }
 
             const container = document.getElementById('picksListContainer');
             if (filteredPicks.length === 0) {
