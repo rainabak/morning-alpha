@@ -86,14 +86,35 @@
             </div>
         </section>
 
+        <!-- 1~5번 통합 탭 바 -->
+        <nav class="bg-white rounded-2xl border border-slate-200 shadow-sm p-1 grid grid-cols-5 gap-1 sticky top-[58px] z-20">
+            <button type="button" id="tabBtn_1" onclick="switchMainTab(1)"
+                class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black transition bg-slate-900 text-white shadow-sm truncate">
+                1️⃣ 스캔
+            </button>
+            <button type="button" id="tabBtn_2" onclick="switchMainTab(2)"
+                class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold transition bg-slate-100 text-slate-600 hover:bg-slate-200 truncate">
+                2️⃣ 담기
+            </button>
+            <button type="button" id="tabBtn_3" onclick="switchMainTab(3)"
+                class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold transition bg-slate-100 text-slate-600 hover:bg-slate-200 truncate">
+                3️⃣ 종목(<b id="tabPickCountBadge">0</b>)
+            </button>
+            <button type="button" id="tabBtn_4" onclick="switchMainTab(4)"
+                class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold transition bg-slate-100 text-slate-600 hover:bg-slate-200 truncate">
+                4️⃣ 복기
+            </button>
+            <button type="button" id="tabBtn_5" onclick="switchMainTab(5)"
+                class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold transition bg-slate-100 text-slate-600 hover:bg-slate-200 truncate">
+                5️⃣ 도구
+            </button>
+        </nav>
+
         <!-- 1️⃣ 1단계: 아침 10분 스캔 (체크리스트 + 미국 증시 + 리포트 분석기) -->
-        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
-            <summary class="px-3.5 py-3 bg-slate-900 text-white cursor-pointer list-none flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                    <span id="step1SectionTitle" class="text-sm sm:text-base font-black truncate">1️⃣ 아침 10분 스캔 (08:00~08:55)</span>
-                </div>
-                <span class="text-xs text-slate-300 group-open:rotate-180 transition-transform shrink-0">▼</span>
-            </summary>
+        <section id="tabPanel_1" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-slate-900 text-white flex items-center justify-between gap-2">
+                <span id="step1SectionTitle" class="text-sm sm:text-base font-black truncate">1️⃣ 아침 10분 스캔 (08:00~08:55)</span>
+            </div>
 
             <div class="p-3 space-y-3">
                 <!-- 주말 휴장일 전용 배너 -->
@@ -199,14 +220,13 @@
                     </div>
                 </details>
             </div>
-        </details>
+        </section>
 
         <!-- 2️⃣ 2단계: 오늘 볼 종목 담기 -->
-        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
-            <summary class="px-3.5 py-3 bg-slate-800 text-white cursor-pointer list-none flex items-center justify-between gap-2">
+        <section id="tabPanel_2" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-slate-800 text-white flex items-center justify-between gap-2">
                 <span id="step2SectionTitle" class="text-sm sm:text-base font-black truncate">2️⃣ 오늘 볼 종목 담기</span>
-                <span class="text-xs text-slate-300 group-open:rotate-180 transition-transform shrink-0">▼</span>
-            </summary>
+            </div>
 
             <div class="p-3 space-y-2.5">
                 <!-- 어제 강세 승자 T+1일 이월 배너 -->
@@ -265,16 +285,13 @@
                     </div>
                 </div>
             </div>
-        </details>
+        </section>
 
         <!-- 3️⃣ 3단계: 오늘 담은 종목 (순차 복사 큐 + NXT/KRX 캡처 + 애프터마켓 체크 + 종목 리스트) -->
-        <details id="step3Details" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
-            <summary class="px-3.5 py-3 bg-blue-950 text-white cursor-pointer list-none flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                    <span id="step3SectionTitle" class="text-sm sm:text-base font-black truncate">3️⃣ 오늘 담은 종목 (<b id="todayPickCountBadge" class="text-amber-300">0</b>종목)</span>
-                </div>
-                <span class="text-xs text-blue-200 group-open:rotate-180 transition-transform shrink-0">▼</span>
-            </summary>
+        <section id="tabPanel_3" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-blue-950 text-white flex items-center justify-between gap-2">
+                <span id="step3SectionTitle" class="text-sm sm:text-base font-black truncate">3️⃣ 오늘 담은 종목 (<b id="todayPickCountBadge" class="text-amber-300">0</b>종목)</span>
+            </div>
 
             <div class="p-3 space-y-2.5">
                 <!-- 📋 순차 종목명 복사 큐 (종목1, 종목2, 종목3...) -->
@@ -345,14 +362,13 @@
                     </div>
                 </details>
             </div>
-        </details>
+        </section>
 
         <!-- 4️⃣ 4단계: 이날의 한 줄 복기 메모 (마크다운 보기 + 편집 전환 + 높이 자동 조절) -->
-        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
-            <summary class="px-3.5 py-3 bg-emerald-900 text-white cursor-pointer list-none flex items-center justify-between gap-2">
+        <section id="tabPanel_4" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-emerald-900 text-white flex items-center justify-between gap-2">
                 <span class="text-sm sm:text-base font-black">4️⃣ 이날의 한 줄 복기 메모</span>
-                <span class="text-xs text-emerald-200 group-open:rotate-180 transition-transform shrink-0">▼</span>
-            </summary>
+            </div>
             <div class="p-3 space-y-2">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-bold text-slate-500">터치하면 수정 · 완료 시 마크다운 서식 적용</span>
@@ -372,14 +388,13 @@
                     placeholder="오늘 시장에서 배운 핵심 교훈, 수급 특징, 내일 적용할 원칙을 적어보세요..."
                     class="hidden w-full p-3 text-xs sm:text-sm font-medium bg-white border-2 border-emerald-500 rounded-xl focus:outline-none leading-relaxed resize-none overflow-hidden"></textarea>
             </div>
-        </details>
+        </section>
 
         <!-- 5️⃣ 5단계: 손절가 계산기 · 데이터 백업/복원 · 요약 복사 -->
-        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
-            <summary class="px-3.5 py-3 bg-slate-700 text-white cursor-pointer list-none flex items-center justify-between gap-2">
+        <section id="tabPanel_5" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-slate-700 text-white flex items-center justify-between gap-2">
                 <span class="text-sm sm:text-base font-black">5️⃣ 손절가 계산기 & 데이터 백업/공유</span>
-                <span class="text-xs text-slate-300 group-open:rotate-180 transition-transform shrink-0">▼</span>
-            </summary>
+            </div>
             <div class="p-3 space-y-3">
                 <!-- 빠른 손절/익절가 계산기 -->
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
@@ -617,39 +632,37 @@
         };
 
         let activeDateStr = '';
+        let activeTabNum = 1;
         let showOnlyPrePass = false;
         let copyQueue = [];
         let isMemoEditing = false;
 
         // ==========================================
-        // 2. 유틸리티 & 날짜 포맷 함수
+        // 2. 공통 유틸리티 (시계 · 날짜 · 토스트 · 클립보드)
         // ==========================================
         function getTodayStr() {
             const now = new Date();
-            const y = now.getFullYear();
-            const m = String(now.getMonth() + 1).padStart(2, '0');
-            const d = String(now.getDate()).padStart(2, '0');
-            return `${y}${m}${d}`;
+            return `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
         }
 
-        function toDashDate(yyyymmdd) {
-            if (!yyyymmdd || yyyymmdd.length !== 8) return '';
-            return `${yyyymmdd.slice(0, 4)}-${yyyymmdd.slice(4, 6)}-${yyyymmdd.slice(6, 8)}`;
+        function toDashDate(dateStr) {
+            if (!dateStr || dateStr.length !== 8) return '';
+            return `${dateStr.slice(0, 4)}-${dateStr.slice(4, 6)}-${dateStr.slice(6, 8)}`;
         }
 
-        function toDotDate(yyyymmdd) {
-            if (!yyyymmdd || yyyymmdd.length !== 8) return '';
-            return `${yyyymmdd.slice(0, 4)}.${yyyymmdd.slice(4, 6)}.${yyyymmdd.slice(6, 8)}`;
+        function toDotDate(dateStr) {
+            if (!dateStr || dateStr.length !== 8) return '';
+            return `${dateStr.slice(0, 4)}.${dateStr.slice(4, 6)}.${dateStr.slice(6, 8)}`;
         }
 
-        function getWeekendDayName(yyyymmdd) {
-            if (!yyyymmdd || yyyymmdd.length !== 8) return null;
-            const y = parseInt(yyyymmdd.slice(0, 4), 10);
-            const m = parseInt(yyyymmdd.slice(4, 6), 10) - 1;
-            const d = parseInt(yyyymmdd.slice(6, 8), 10);
+        function getWeekendDayName(dateStr) {
+            if (!dateStr || dateStr.length !== 8) return null;
+            const y = parseInt(dateStr.slice(0, 4), 10);
+            const m = parseInt(dateStr.slice(4, 6), 10) - 1;
+            const d = parseInt(dateStr.slice(6, 8), 10);
             const day = new Date(y, m, d).getDay();
-            if (day === 6) return '토요일';
             if (day === 0) return '일요일';
+            if (day === 6) return '토요일';
             return null;
         }
 
@@ -658,38 +671,42 @@
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
+        let toastTimer = null;
         function showToast(msg, icon = '✅') {
             const banner = document.getElementById('toastBanner');
+            const iconEl = document.getElementById('toastIcon');
+            const msgEl = document.getElementById('toastMessage');
             if (!banner) return;
-            document.getElementById('toastIcon').textContent = icon;
-            document.getElementById('toastMessage').textContent = msg;
+            if (iconEl) iconEl.textContent = icon;
+            if (msgEl) msgEl.textContent = msg;
             banner.classList.remove('hidden');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => banner.classList.add('hidden'), 2600);
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 2600);
         }
 
-        function copyTextToClipboard(text, successMsg) {
+        function copyTextToClipboard(text, successMsg = '복사되었습니다.') {
             const textarea = document.createElement('textarea');
             textarea.value = text;
             textarea.style.position = 'fixed';
             textarea.style.opacity = '0';
             document.body.appendChild(textarea);
+            textarea.focus();
             textarea.select();
             try {
                 document.execCommand('copy');
-                if (successMsg) showToast(successMsg, '📋');
+                showToast(successMsg, '📋');
             } catch (e) {
                 showToast('복사에 실패했습니다.', '⚠️');
             }
             document.body.removeChild(textarea);
         }
 
-        // ==========================================
-        // 3. 시계 및 날짜별 주말/평일 UI 전환
-        // ==========================================
         function updateLiveClock() {
             const now = new Date();
             const days = ['일', '월', '화', '수', '목', '금', '토'];
@@ -700,6 +717,35 @@
             }
             if (clockEl) {
                 clockEl.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+            }
+        }
+
+        // ==========================================
+        // 3. 탭 전환 및 날짜/주말 UI 제어
+        // ==========================================
+        function switchMainTab(tabNum) {
+            activeTabNum = tabNum;
+            const activeColors = {
+                1: 'bg-slate-900 text-white',
+                2: 'bg-slate-800 text-white',
+                3: 'bg-blue-950 text-white',
+                4: 'bg-emerald-900 text-white',
+                5: 'bg-slate-700 text-white'
+            };
+            for (let i = 1; i <= 5; i++) {
+                const panel = document.getElementById(`tabPanel_${i}`);
+                const btn = document.getElementById(`tabBtn_${i}`);
+                if (!panel || !btn) continue;
+                if (i === tabNum) {
+                    panel.classList.remove('hidden');
+                    btn.className = `py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black transition shadow-sm truncate ${activeColors[i]}`;
+                } else {
+                    panel.classList.add('hidden');
+                    btn.className = 'py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold transition bg-slate-100 text-slate-600 hover:bg-slate-200 truncate';
+                }
+            }
+            if (tabNum === 4 && isMemoEditing) {
+                autoResizeMemoTextarea(document.getElementById('dailyMemoInput'));
             }
         }
 
@@ -1574,14 +1620,14 @@
 
             const badgeEl = document.getElementById('todayPickCountBadge');
             if (badgeEl) badgeEl.textContent = dayAllPicks.length;
+            const tabBadgeEl = document.getElementById('tabPickCountBadge');
+            if (tabBadgeEl) tabBadgeEl.textContent = dayAllPicks.length;
             const innerCountEl = document.getElementById('listCountInner');
             if (innerCountEl) innerCountEl.textContent = filteredPicks.length;
 
-            // 담긴 종목이 존재하면 3번 카드와 내부 리스트를 자동으로 펼쳐 바로 확인 가능하게 처리
+            // 담긴 종목이 존재하면 내부 리스트를 자동으로 펼쳐 바로 확인 가능하게 처리
             if (dayAllPicks.length > 0) {
-                const step3El = document.getElementById('step3Details');
                 const listEl = document.getElementById('picksListDetails');
-                if (step3El) step3El.open = true;
                 if (listEl) listEl.open = true;
             }
 
@@ -1874,6 +1920,8 @@
             updateLiveClock();
             setInterval(updateLiveClock, 1000);
             setActiveDate(getTodayStr());
+            const todayPicks = getPicks().filter(p => p.date === activeDateStr);
+            switchMainTab(todayPicks.length > 0 ? 3 : 1);
         }
 
         if (document.readyState === 'loading') {
