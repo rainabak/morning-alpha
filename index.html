@@ -205,8 +205,13 @@
                             📡 오늘 리포트 자동 불러오기 & 키워드 분석
                         </button>
 
-                        <div class="flex items-center justify-between gap-1.5 pt-1">
-                            <span class="text-[11px] font-bold text-slate-500">또는 네이버 리서치 화면 전체 복사 붙여넣기:</span>
+                        <div class="flex items-center justify-between gap-1.5 pt-1 flex-wrap">
+                            <label class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-slate-700 cursor-pointer select-none">
+                                <input type="checkbox" id="excludeIrCouncilChk"
+                                    onchange="if(document.getElementById('reportPasteInput').value.trim()) scanReportPaste()"
+                                    class="w-3.5 h-3.5 accent-indigo-600 rounded">
+                                <span>🏢 한국IR협의회 제외 (증권사만)</span>
+                            </label>
                             <button type="button" onclick="clearReportScanner()" class="text-[11px] font-bold text-slate-500 underline px-2 py-0.5">지우기</button>
                         </div>
                         <textarea id="reportPasteInput" rows="3"
@@ -230,15 +235,21 @@
 
             <div class="p-3 space-y-2.5">
                 <!-- 어제 강세 승자 T+1일 이월 배너 -->
-                <div id="yesterdayWinnersBanner" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                        <div class="text-[11px] font-extrabold text-amber-950">🔁 직전 거래일 상승 마감 종목 (T+1일 추적)</div>
-                        <div id="yesterdayWinnersPreview" class="text-[11px] font-bold text-amber-800 truncate mt-0.5"></div>
+                <div id="yesterdayWinnersBanner" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-300 space-y-1.5">
+                    <div class="flex items-center justify-between gap-1.5">
+                        <span class="text-[11px] font-extrabold text-amber-950">🔁 직전 거래일 상승 마감 종목 (T+1일 추적)</span>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" id="importFirstDayWinnersBtn" onclick="importYesterdayWinners(true)"
+                                class="hidden px-2 py-1 rounded-lg bg-emerald-600 active:bg-emerald-700 text-white text-[10px] font-extrabold whitespace-nowrap">
+                                + 1일차만
+                            </button>
+                            <button type="button" onclick="importYesterdayWinners(false)"
+                                class="px-2 py-1 rounded-lg bg-amber-600 active:bg-amber-700 text-white text-[10px] font-extrabold whitespace-nowrap">
+                                + 전체이월
+                            </button>
+                        </div>
                     </div>
-                    <button type="button" onclick="importYesterdayWinners()"
-                        class="px-2.5 py-1.5 rounded-lg bg-amber-600 active:bg-amber-700 text-white text-[11px] font-extrabold shrink-0">
-                        + 일괄 이월
-                    </button>
+                    <div id="yesterdayWinnersPreview" class="text-[11px] font-bold text-amber-900 leading-snug space-y-0.5"></div>
                 </div>
 
                 <!-- 직접 종목명 입력 -->
@@ -349,19 +360,19 @@
                         <!-- JS 렌더링 -->
                     </div>
                 </details>
-
-                <!-- 📋 담긴 종목 리스트 (개별 접기/펼치기 + 장전합격만 보기 필터) -->
+                <!-- 📋 담긴 종목 리스트 (시그널별 다중 필터 바 + 개별 카드) -->
                 <details id="picksListDetails" class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden group/list">
                     <summary class="px-3 py-2 text-xs font-extrabold text-slate-800 cursor-pointer list-none flex items-center justify-between bg-slate-100 gap-2">
                         <span>📋 담은 종목 리스트 (<b id="listCountInner" class="text-blue-700">0</b>종목)</span>
                         <div class="flex items-center gap-1.5">
-                            <button type="button" id="filterPrePassBtn" onclick="event.preventDefault(); togglePrePassFilter()"
-                                class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-700">
-                                🟢 장전합격만 보기
-                            </button>
+                            <span id="activeFilterBadge" class="hidden text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-800 text-white"></span>
                             <span class="text-slate-500 text-[11px] group-open/list:rotate-180 transition-transform">▼</span>
                         </div>
                     </summary>
+                    <!-- 장전 시그널별 빠른 필터 버튼 바 -->
+                    <div id="signalFilterBar" class="px-2.5 py-2 bg-slate-50 border-t border-slate-200 flex items-center gap-1 overflow-x-auto no-scrollbar">
+                        <!-- JS 렌더링 -->
+                    </div>
                     <div id="picksListContainer" class="p-2.5 space-y-2 border-t border-slate-200 bg-white">
                         <!-- JS 렌더링 -->
                     </div>
@@ -466,19 +477,19 @@
                 "20261216": { "step_us": true, "step_report": true, "step_pre": true }
             },
             picks: [
-                {"id":1797378197357,"date":"20261216","name":"한화오션","reason":"📑 리포트(수주)","result":"win","marketType":"NXT","nxtRate":-1.96,"preRate":-1.76,"krxRate":-1.76,"closePrice":51800,"closeRate":1.57},
-                {"id":1797378197730,"date":"20261216","name":"MH머트리얼즈","reason":"📑 리포트(로봇)","result":"loss","marketType":"KRX","closePrice":5080,"closeRate":-6.45},
-                {"id":1797378196293,"date":"20261216","name":"ISC","reason":"📑 리포트(수혜)","result":"win","marketType":"NXT","krxRate":-3.12,"preRate":-3.12,"closePrice":114300,"closeRate":2.05},
+                {"id":1797378197357,"date":"20261216","name":"한화오션","reason":"📑 리포트(수주)","result":"win","marketType":"NXT","nxtRate":-1.96,"preRate":-1.76,"krxRate":-1.76,"closePrice":51800,"closeRate":1.57,"afterPrice":52200,"afterRate":2.35,"afterStatus":"hold"},
+                {"id":1797378197730,"date":"20261216","name":"MH머트리얼즈","reason":"🏢 IR리포트(로봇)","result":"loss","marketType":"KRX","closePrice":5080,"closeRate":-6.45},
+                {"id":1797378196293,"date":"20261216","name":"ISC","reason":"📑 리포트(수혜)","result":"win","marketType":"NXT","krxRate":-3.12,"preRate":-3.12,"closePrice":114300,"closeRate":2.05,"afterPrice":114900,"afterStatus":"hold"},
                 {"id":1797375927778,"date":"20261216","name":"안랩","reason":"📰 해외시황 뉴스","result":"loss","marketType":"KRX","closePrice":245000,"closeRate":-10.91},
-                {"id":1797375924745,"date":"20261216","name":"삼성전자","reason":"📰 해외시황 뉴스","result":"win","marketType":"NXT","closePrice":174000,"closeRate":1.34},
-                {"id":1797348567037,"date":"20261216","name":"롯데이노베이트","reason":"🔁 전일강세(T+1)","result":"loss","marketType":"NXT","nxtRate":-1.24,"preRate":0.49,"krxRate":0.49,"closePrice":18870,"closeRate":-6.12},
-                {"id":1797348570187,"date":"20261216","name":"선익시스템","reason":"🔁 전일강세(T+1)","result":"loss","marketType":"NXT","nxtRate":-1.05,"preRate":-1.57,"krxRate":-1.57,"closePrice":75600,"closeRate":-0.53},
-                {"id":1797348562218,"date":"20261216","name":"도우인시스","reason":"🔁 전일강세(T+1)","result":"loss","marketType":"NXT","nxtRate":-1.05,"preRate":-1.57,"krxRate":-1.57,"closePrice":17220,"closeRate":-1.77},
+                {"id":1797375924745,"date":"20261216","name":"삼성전자","reason":"📰 해외시황 뉴스","result":"win","marketType":"NXT","closePrice":174000,"closeRate":1.34,"afterPrice":174300,"afterStatus":"hold"},
+                {"id":1797348567037,"date":"20261216","name":"롯데이노베이트","reason":"🔁 전일강세(3일차주의)","result":"loss","marketType":"NXT","nxtRate":-1.24,"preRate":0.49,"krxRate":0.49,"closePrice":18870,"closeRate":-6.12},
+                {"id":1797348570187,"date":"20261216","name":"선익시스템","reason":"🔁 전일강세(3일차주의)","result":"loss","marketType":"NXT","nxtRate":-1.05,"preRate":-1.57,"krxRate":-1.57,"closePrice":75600,"closeRate":-0.53,"afterPrice":75500},
+                {"id":1797348562218,"date":"20261216","name":"도우인시스","reason":"🔁 전일강세(3일차주의)","result":"loss","marketType":"NXT","nxtRate":-1.05,"preRate":-1.57,"krxRate":-1.57,"closePrice":17220,"closeRate":-1.77},
                 {"id":1797348570128,"date":"20261216","name":"LS에코에너지","reason":"🔁 전일강세(T+1)","result":"flat","marketType":"NXT","closePrice":40900,"closeRate":0},
-                {"id":1797348568479,"date":"20261216","name":"씨피시스템","reason":"🔁 전일강세(T+1)","result":"loss","marketType":"NXT","nxtRate":-2.08,"preRate":-4.16,"krxRate":-4.16,"closePrice":3095,"closeRate":-0.96},
+                {"id":1797348568479,"date":"20261216","name":"씨피시스템","reason":"🔁 전일강세(T+1)","result":"loss","marketType":"NXT","nxtRate":-2.08,"preRate":-4.16,"krxRate":-4.16,"closePrice":3095,"closeRate":-0.96,"afterPrice":3090},
                 {"id":1797348564337,"date":"20261216","name":"HL만도","reason":"🔁 전일강세(T+1)","result":"win","marketType":"KRX","closePrice":40250,"closeRate":0.75},
-                {"id":1797348561156,"date":"20261216","name":"제닉","reason":"🔁 전일강세(T+1)","result":"loss","marketType":"KRX","closePrice":16650,"closeRate":-4.03},
-                {"id":1797348564580,"date":"20261216","name":"한선엔지니어링","reason":"🔁 전일강세(T+1)","result":"loss","marketType":"KRX","krxRate":-0.17,"preRate":-0.17,"closePrice":11590,"closeRate":-0.77},
+                {"id":1797348561156,"date":"20261216","name":"제닉","reason":"🔁 전일강세(3일차주의)","result":"loss","marketType":"KRX","closePrice":16650,"closeRate":-4.03,"afterPrice":16770,"afterRate":-3.34},
+                {"id":1797348564580,"date":"20261216","name":"한선엔지니어링","reason":"🔁 전일강세(T+1)","result":"loss","marketType":"KRX","krxRate":-0.17,"preRate":-0.17,"closePrice":11590,"closeRate":-0.77,"afterPrice":11650},
                 {"id":1797296405179,"date":"20261215","name":"NAVER","reason":"📑 리포트(성장)","result":"loss"},
                 {"id":1797296404010,"date":"20261215","name":"한선엔지니어링","reason":"📑 리포트(성장)","result":"win"},
                 {"id":1797296124998,"date":"20261215","name":"제닉","reason":"📑 리포트(성장)","result":"win"},
@@ -656,7 +667,7 @@
 
         let activeDateStr = '';
         let activeTabNum = 1;
-        let showOnlyPrePass = false;
+        let activeSignalFilter = 'all'; // 'all' | 'pass' | 'overheat' | 'weak_flat' | 'weak_pass' | 'pending'
         let copyQueue = [];
         let isMemoEditing = false;
 
@@ -1433,6 +1444,7 @@
             }
 
             const targetDotDate = toDotDate(activeDateStr);
+            const excludeIrCouncil = !!document.getElementById('excludeIrCouncilChk')?.checked;
             const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
             const rawReports = [];
 
@@ -1449,8 +1461,11 @@
                     if (EXCLUDE_BROKERS.some(ex => broker.includes(ex))) continue;
                     if (title.startsWith('[AI]') || title.includes('[AI]')) continue;
 
+                    const isIrCouncil = broker.includes('한국IR협의회') || broker.includes('IR협의회');
+                    if (excludeIrCouncil && isIrCouncil) continue;
+
                     const matchedKeywords = REPORT_KEYWORDS.filter(kw => title.includes(kw));
-                    rawReports.push({ stock, title, broker, reportDate: rDate, views, keywords: matchedKeywords });
+                    rawReports.push({ stock, title, broker, reportDate: rDate, views, keywords: matchedKeywords, isIrCouncil });
                 }
             }
 
@@ -1460,7 +1475,13 @@
             });
 
             const filteredReports = rawReports.filter(r => countByStock[r.stock] >= 2 || r.keywords.length > 0);
-            filteredReports.sort((a, b) => (countByStock[b.stock] || 0) - (countByStock[a.stock] || 0));
+            // 쌍끌이 우선 -> 정식 증권사 리포트 우선 -> 한국IR협의회 순 정렬
+            filteredReports.sort((a, b) => {
+                const dupDiff = (countByStock[b.stock] || 0) - (countByStock[a.stock] || 0);
+                if (dupDiff !== 0) return dupDiff;
+                if (a.isIrCouncil !== b.isIrCouncil) return a.isIrCouncil ? 1 : -1;
+                return b.views - a.views;
+            });
 
             const resultContainer = document.getElementById('reportScanResult');
             if (filteredReports.length === 0) {
@@ -1478,15 +1499,20 @@
                 const isAdded = existingNames.has(r.stock);
                 const reasonLabel = dupCount >= 2
                     ? `🔥 쌍끌이(${dupCount}곳)`
-                    : `📑 리포트(${r.keywords[0] || '추천'})`;
+                    : r.isIrCouncil
+                        ? `🏢 IR리포트(${r.keywords[0] || '소개'})`
+                        : `📑 리포트(${r.keywords[0] || '추천'})`;
 
                 return `
-                    <div class="p-2.5 rounded-xl border ${dupCount >= 2 ? 'bg-rose-50/70 border-rose-300' : 'bg-slate-50 border-slate-200'} flex items-center justify-between gap-2">
+                    <div class="p-2.5 rounded-xl border ${dupCount >= 2 ? 'bg-rose-50/70 border-rose-300' : r.isIrCouncil ? 'bg-amber-50/40 border-amber-200' : 'bg-slate-50 border-slate-200'} flex items-center justify-between gap-2">
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="text-xs font-black text-slate-950">${escapeHtml(r.stock)}</span>
                                 ${dupCount >= 2 ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-600 text-white">🔥 쌍끌이(${dupCount}곳)</span>` : ''}
-                                <span class="text-[10px] font-bold text-indigo-700">${escapeHtml(r.broker)} · 조회 ${r.views.toLocaleString()}</span>
+                                ${r.isIrCouncil
+                                    ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">🏢 ${escapeHtml(r.broker)}</span>`
+                                    : `<span class="text-[10px] font-bold text-indigo-700">🏦 ${escapeHtml(r.broker)}</span>`}
+                                <span class="text-[10px] font-medium text-slate-500">조회 ${r.views.toLocaleString()}</span>
                             </div>
                             <p class="text-[11px] font-medium text-slate-700 truncate mt-0.5">${escapeHtml(r.title)}</p>
                         </div>
@@ -1650,21 +1676,56 @@
                 banner.classList.add('hidden');
                 return;
             }
-            document.getElementById('yesterdayWinnersPreview').textContent =
-                `${toDotDate(prevDate)} 상승: ${prevWinners.map(w => w.name).join(', ')}`;
+
+            const enrichedWinners = prevWinners.map(w => ({
+                ...w,
+                prevStreak: getConsecutiveWinDays(allPicks, w.name, prevDate)
+            }));
+            const firstDayWinners = enrichedWinners.filter(w => w.prevStreak <= 1);
+            const multiDayWinners = enrichedWinners.filter(w => w.prevStreak >= 2);
+
+            const firstBtn = document.getElementById('importFirstDayWinnersBtn');
+            if (firstBtn) {
+                if (firstDayWinners.length > 0 && multiDayWinners.length > 0) {
+                    firstBtn.classList.remove('hidden');
+                    firstBtn.textContent = `+ 1일차만(${firstDayWinners.length})`;
+                } else {
+                    firstBtn.classList.add('hidden');
+                }
+            }
+
+            const linesHtml = [];
+            if (firstDayWinners.length > 0) {
+                linesHtml.push(`<div class="text-emerald-900">🟢 <b>1일차 신규상승(추천):</b> ${firstDayWinners.map(w => escapeHtml(w.name)).join(', ')}</div>`);
+            }
+            if (multiDayWinners.length > 0) {
+                linesHtml.push(`<div class="text-rose-800">⚠️ <b>2일+ 연속상승(3일차 차익주의):</b> ${multiDayWinners.map(w => `${escapeHtml(w.name)}(${w.prevStreak}일)`).join(', ')}</div>`);
+            }
+            document.getElementById('yesterdayWinnersPreview').innerHTML =
+                `<div class="text-[10px] text-amber-700 font-semibold">${toDotDate(prevDate)} 마감 기준</div>` + linesHtml.join('');
             banner.classList.remove('hidden');
         }
 
-        function importYesterdayWinners() {
+        function importYesterdayWinners(onlyFirstDay = false) {
             const allPicks = getPicks();
             const prevDate = getPreviousRecordedDate(allPicks, activeDateStr);
             if (!prevDate) return;
             const prevWinners = allPicks.filter(p => p.date === prevDate && p.result === 'win');
             let count = 0;
             prevWinners.forEach(w => {
-                if (addStockItem(w.name, '🔁 전일강세(T+1)')) count++;
+                const prevStreak = getConsecutiveWinDays(allPicks, w.name, prevDate);
+                if (onlyFirstDay && prevStreak >= 2) return;
+                const reasonLabel = prevStreak >= 2
+                    ? `🔁 전일강세(${prevStreak + 1}일차주의)`
+                    : '🔁 전일강세(T+1)';
+                if (addStockItem(w.name, reasonLabel)) count++;
             });
-            showToast(count > 0 ? `전일 상승 종목 ${count}개 이월 완료!` : '이미 모두 담겨 있습니다.', '🔁');
+            showToast(
+                count > 0
+                    ? `${onlyFirstDay ? '1일차 상승주' : '전일 상승 종목'} ${count}개 이월 완료!`
+                    : '조건에 맞는 새 이월 종목이 없습니다.',
+                '🔁'
+            );
         }
 
         // ==========================================
@@ -1778,36 +1839,38 @@
                 const clusters = [];
                 leftWords.forEach(w => {
                     const cy = (w.bbox.y0 + w.bbox.y1) / 2;
-                    const wh = Math.max(10, w.bbox.y1 - w.bbox.y0);
-                    const match = clusters.find(c => Math.abs(cy - c.cy) <= Math.max(wh * 0.85, ocrH * 0.012));
-                    if (match) {
-                        match.words.push(w);
-                        match.y0 = Math.min(match.y0, w.bbox.y0);
-                        match.y1 = Math.max(match.y1, w.bbox.y1);
-                        match.x0 = Math.min(match.x0, w.bbox.x0);
-                        match.x1 = Math.max(match.x1, w.bbox.x1);
-                        match.cy = (match.y0 + match.y1) / 2;
+                    const last = clusters[clusters.length - 1];
+                    if (last && Math.abs(cy - last.cy) <= ocrH * 0.016) {
+                        last.text += w.text.trim();
+                        last.y0 = Math.min(last.y0, w.bbox.y0);
+                        last.y1 = Math.max(last.y1, w.bbox.y1);
+                        last.cy = (last.y0 + last.y1) / 2;
                     } else {
-                        clusters.push({ words: [w], y0: w.bbox.y0, y1: w.bbox.y1, x0: w.bbox.x0, x1: w.bbox.x1, cy });
+                        clusters.push({
+                            text: w.text.trim(),
+                            y0: w.bbox.y0,
+                            y1: w.bbox.y1,
+                            cy
+                        });
                     }
                 });
 
-                clusters.forEach(c => {
-                    c.words.sort((a, b) => a.bbox.x0 - b.bbox.x0);
-                    c.text = c.words.map(w => w.text.trim()).join('');
-                });
+                // 매칭되지 않은 타 종목 행 헤더까지 포함해 전체 행 경계선 산출 (인접 행 가격 침범 원천 차단)
+                const allRowHeaders = clusters
+                    .filter(c => !/NXT거래가능|종목명|현재가/.test(c.text) && c.text.length >= 2)
+                    .sort((a, b) => a.y0 - b.y0);
 
                 const matchedRows = [];
                 dayPicks.forEach(p => {
-                    const hit = clusters.find(c => !/NXT거래가능|종목명|현재가/.test(c.text) && fuzzyStockMatch(c.text, p.name));
+                    const hit = allRowHeaders.find(c => fuzzyStockMatch(c.text, p.name));
                     if (hit) matchedRows.push({ pick: p, cluster: hit });
                 });
 
                 matchedRows.sort((a, b) => a.cluster.y0 - b.cluster.y0);
 
                 const gaps = [];
-                for (let i = 1; i < matchedRows.length; i++) {
-                    const g = matchedRows[i].cluster.y0 - matchedRows[i - 1].cluster.y0;
+                for (let i = 1; i < allRowHeaders.length; i++) {
+                    const g = allRowHeaders[i].y0 - allRowHeaders[i - 1].y0;
                     if (g > ocrH * 0.035 && g < ocrH * 0.16) gaps.push(g);
                 }
                 gaps.sort((a, b) => a - b);
@@ -1815,17 +1878,18 @@
                     ? gaps[Math.floor(gaps.length / 2)]
                     : Math.max(ocrH * 0.072, 60);
 
-                matchedRows.forEach((entry, idx) => {
+                matchedRows.forEach((entry) => {
                     const { pick: p, cluster: c } = entry;
-                    let bandTop = c.y0 - estRowH * 0.25;
-                    let bandBottom = c.y0 + estRowH * 0.85;
-                    if (idx > 0) {
-                        const prevY = matchedRows[idx - 1].cluster.y0;
+                    const headerIdx = allRowHeaders.indexOf(c);
+                    let bandTop = c.y0 - estRowH * 0.22;
+                    let bandBottom = c.y0 + estRowH * 0.78;
+                    if (headerIdx > 0) {
+                        const prevY = allRowHeaders[headerIdx - 1].y0;
                         bandTop = Math.max(bandTop, (prevY + c.y0) / 2 + 2);
                     }
-                    if (idx < matchedRows.length - 1) {
-                        const nextY = matchedRows[idx + 1].cluster.y0;
-                        bandBottom = Math.min(bandBottom, (c.y0 + nextY) / 2 + estRowH * 0.12);
+                    if (headerIdx !== -1 && headerIdx < allRowHeaders.length - 1) {
+                        const nextY = allRowHeaders[headerIdx + 1].y0;
+                        bandBottom = Math.min(bandBottom, (c.y0 + nextY) / 2 - 2);
                     }
 
                     const rowWords = words
@@ -1838,31 +1902,44 @@
                     const rowFullText = rowWords.map(w => w.text).join(' ');
                     const hasNxtBadge = /NXT/i.test(rowFullText);
 
-                    // 2) 현재가 열 탐색 (x중심 34% ~ 62%)
+                    // 2) 현재가 열 탐색 (x중심 34% ~ 62%, 종목명 중심 Y좌표와 가장 가까운 숫자 우선)
                     let price = undefined;
                     let priceWord = null;
-                    for (const w of rowWords) {
-                        const wcx = (w.bbox.x0 + w.bbox.x1) / 2;
-                        if (wcx >= ocrW * 0.34 && wcx <= ocrW * 0.62) {
+                    const priceCandidates = rowWords
+                        .filter(w => {
+                            const wcx = (w.bbox.x0 + w.bbox.x1) / 2;
+                            if (wcx < ocrW * 0.34 || wcx > ocrW * 0.62) return false;
                             const cleaned = w.text.replace(/[^\d,]/g, '');
-                            if (/^\d{1,3}(?:,\d{3})+$|^\d{3,7}$/.test(cleaned)) {
-                                const num = parseInt(cleaned.replace(/,/g, ''), 10);
-                                if (!isNaN(num) && num >= 100) {
-                                    price = num;
-                                    priceWord = w;
-                                    break;
-                                }
-                            }
+                            return /^\d{1,3}(?:,\d{3})+$|^\d{3,7}$/.test(cleaned);
+                        })
+                        .sort((a, b) => {
+                            const da = Math.abs(((a.bbox.y0 + a.bbox.y1) / 2) - c.cy);
+                            const db = Math.abs(((b.bbox.y0 + b.bbox.y1) / 2) - c.cy);
+                            return da - db;
+                        });
+
+                    for (const w of priceCandidates) {
+                        const num = parseInt(w.text.replace(/[^\d]/g, ''), 10);
+                        if (!isNaN(num) && num >= 100) {
+                            price = num;
+                            priceWord = w;
+                            break;
                         }
                     }
 
-                    // 3) 등락률(%) 열 탐색 (x중심 54% ~ 85%)
+                    // 3) 등락률(%) 열 탐색 (x중심 54% ~ 85%, 상단 등락률 줄 Y좌표 근접 우선)
                     let rate = undefined;
                     let rateWord = null;
-                    const rateCandidates = rowWords.filter(w => {
-                        const wcx = (w.bbox.x0 + w.bbox.x1) / 2;
-                        return wcx >= ocrW * 0.54 && wcx <= ocrW * 0.85 && /[+-]?\d+\.\d+/.test(w.text);
-                    });
+                    const rateCandidates = rowWords
+                        .filter(w => {
+                            const wcx = (w.bbox.x0 + w.bbox.x1) / 2;
+                            return wcx >= ocrW * 0.54 && wcx <= ocrW * 0.85 && /[+-]?\d+\.\d+/.test(w.text);
+                        })
+                        .sort((a, b) => {
+                            const da = Math.abs(((a.bbox.y0 + a.bbox.y1) / 2) - c.cy);
+                            const db = Math.abs(((b.bbox.y0 + b.bbox.y1) / 2) - c.cy);
+                            return da - db;
+                        });
                     if (rateCandidates.length > 0) {
                         rateWord = rateCandidates.find(w => w.text.includes('%')) || rateCandidates[0];
                         const m = rateWord.text.match(/([+-]?\d+\.\d+)/);
@@ -2107,24 +2184,6 @@
             savePicks(picks);
         }
 
-        function isItemPrePassed(item) {
-            const rate = item.krxRate !== undefined ? item.krxRate : (item.preRate !== undefined ? item.preRate : item.nxtRate);
-            return typeof rate === 'number' && rate >= 2.0 && rate <= 6.5;
-        }
-
-        function togglePrePassFilter() {
-            showOnlyPrePass = !showOnlyPrePass;
-            const btn = document.getElementById('filterPrePassBtn');
-            if (showOnlyPrePass) {
-                btn.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-600';
-                btn.textContent = '🟢 장전합격만 (ON)';
-            } else {
-                btn.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-700';
-                btn.textContent = '🟢 장전합격만 보기';
-            }
-            renderPicks();
-        }
-
         // ==========================================
         // 9. 승·패·보합 결과 기록 및 애프터마켓 체크 패널
         // ==========================================
@@ -2237,66 +2296,120 @@
                     💡 오늘 상승 마감 종목의 장 마감 후 공시·뉴스와 애프터마켓 종가 지지 여부를 체크하세요.
                    </div>`;
 
-            container.innerHTML = captureToolbarHtml + guideBanner + enriched.map(item => {
-                const isHolding = item.afterStatus === 'hold';
-                const isFading = item.afterStatus === 'fade';
-                const closeBadge = typeof item.closeRate === 'number'
-                    ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 tabular-nums">${item.closeRate > 0 ? '+' : ''}${item.closeRate.toFixed(2)}%</span>`
-                    : '';
-
-                // 애프터마켓 가격 vs 15:30 종가 비교 요약줄
-                const hasAfterVal = typeof item.afterPrice === 'number' || typeof item.afterRate === 'number';
-                let afterCompareHtml = '';
-                if (hasAfterVal) {
-                    let vsCloseStr = '';
-                    let vsColor = 'text-slate-600';
-                    if (typeof item.closePrice === 'number' && item.closePrice > 0 && typeof item.afterPrice === 'number') {
-                        const diffPct = ((item.afterPrice - item.closePrice) / item.closePrice) * 100;
-                        vsCloseStr = `종가대비 ${diffPct > 0 ? '+' : ''}${diffPct.toFixed(2)}%`;
-                        vsColor = diffPct >= 0 ? 'text-rose-600' : 'text-blue-600';
-                    } else if (typeof item.closeRate === 'number' && typeof item.afterRate === 'number') {
-                        const diffPct = item.afterRate - item.closeRate;
-                        vsCloseStr = `종가대비 ${diffPct > 0 ? '+' : ''}${diffPct.toFixed(2)}%p`;
-                        vsColor = diffPct >= 0 ? 'text-rose-600' : 'text-blue-600';
-                    }
-                    afterCompareHtml = `
-                        <div class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-white/90 border border-purple-200/80 text-[10px] sm:text-[11px] tabular-nums">
-                            <span class="font-extrabold text-purple-900">🌆 애프터 ${typeof item.afterPrice === 'number' ? item.afterPrice.toLocaleString() + '원' : ''} ${typeof item.afterRate === 'number' ? `(${item.afterRate > 0 ? '+' : ''}${item.afterRate.toFixed(2)}%)` : ''}</span>
-                            ${vsCloseStr ? `<span class="font-black ${vsColor}">${vsCloseStr}</span>` : ''}
-                        </div>
-                    `;
+            const cardsHtml = enriched.map(item => {
+                const isHold = item.afterStatus === 'hold';
+                const isFade = item.afterStatus === 'fade';
+                const hasClose = typeof item.closePrice === 'number' || typeof item.closeRate === 'number';
+                const hasAfter = typeof item.afterPrice === 'number' || typeof item.afterRate === 'number';
+                let diffPctText = '';
+                if (typeof item.closePrice === 'number' && item.closePrice > 0 && typeof item.afterPrice === 'number') {
+                    const diff = ((item.afterPrice - item.closePrice) / item.closePrice) * 100;
+                    diffPctText = ` (종가대비 ${diff > 0 ? '+' : ''}${diff.toFixed(2)}%)`;
                 }
 
                 return `
-                    <div class="p-2.5 rounded-xl border ${isHolding ? 'bg-emerald-50/80 border-emerald-300' : isFading ? 'bg-slate-100 border-slate-300' : 'bg-slate-50/70 border-slate-200'} space-y-1.5">
+                    <div class="p-2.5 rounded-xl border ${isHold ? 'bg-emerald-50/70 border-emerald-300' : isFade ? 'bg-slate-100 border-slate-300' : 'bg-white border-purple-200'} space-y-1.5">
                         <div class="flex items-center justify-between gap-1.5">
-                            <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-                                <span class="text-xs font-extrabold text-slate-950">${escapeHtml(item.name)}</span>
-                                ${closeBadge}
-                                ${item.streak >= 2 ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-600 text-white">🔥 ${item.streak}일 연속↑</span>` : ''}
-                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">${escapeHtml(item.reason)}</span>
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="text-xs sm:text-sm font-black text-slate-950 truncate">${escapeHtml(item.name)}</span>
+                                ${item.streak >= 2 ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-rose-600 text-white shrink-0">🔥 ${item.streak}일 연속↑</span>` : ''}
                             </div>
                             <button type="button" onclick="openStockNewsSearch('${escapeHtml(item.name).replace(/'/g, "\\'")}')"
-                                class="text-[11px] font-extrabold px-2 py-1 rounded-lg bg-indigo-600 active:bg-indigo-700 text-white shrink-0 transition">
+                                class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-800 shrink-0 whitespace-nowrap">
                                 📰 공시·뉴스↗
                             </button>
                         </div>
-                        ${afterCompareHtml}
-                        <div class="flex items-center justify-between gap-1.5 pt-0.5">
-                            <span class="text-[11px] font-bold text-slate-600">NXT 애프터 흐름:</span>
-                            <div class="flex items-center gap-1">
-                                <button type="button" onclick="toggleAfterHoldStatus(${item.id}, 'hold')"
-                                    class="text-[11px] font-extrabold px-2 py-0.5 rounded border transition ${isHolding ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300 active:bg-emerald-50'}">
-                                    🛡️ 종가지지(내일1순위)
-                                </button>
-                                <button type="button" onclick="toggleAfterHoldStatus(${item.id}, 'fade')"
-                                    class="text-[11px] font-extrabold px-2 py-0.5 rounded border transition ${isFading ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-slate-700 border-slate-300 active:bg-slate-200'}">
-                                    📉 윗꼬리밀림
-                                </button>
-                            </div>
+
+                        ${hasClose || hasAfter ? `
+                        <div class="flex items-center justify-between gap-2 text-[11px] tabular-nums bg-white/90 px-2 py-1 rounded-lg border border-slate-200/80">
+                            <span class="font-bold text-slate-600">
+                                종가 ${typeof item.closePrice === 'number' ? item.closePrice.toLocaleString() + '원' : '-'}
+                            </span>
+                            <span class="font-black ${isHold ? 'text-emerald-700' : isFade ? 'text-slate-600' : 'text-purple-800'}">
+                                애프터 ${typeof item.afterPrice === 'number' ? item.afterPrice.toLocaleString() + '원' : (typeof item.afterRate === 'number' ? (item.afterRate > 0 ? '+' : '') + item.afterRate.toFixed(2) + '%' : '미입력')}${diffPctText}
+                            </span>
+                        </div>
+                        ` : ''}
+
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button" onclick="toggleAfterHoldStatus(${item.id}, 'hold')"
+                                class="py-1 px-2 rounded-lg border text-[11px] font-extrabold transition whitespace-nowrap ${isHold ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-700 border-slate-300'}">
+                                🛡️ 종가지지(내일1순위)
+                            </button>
+                            <button type="button" onclick="toggleAfterHoldStatus(${item.id}, 'fade')"
+                                class="py-1 px-2 rounded-lg border text-[11px] font-extrabold transition whitespace-nowrap ${isFade ? 'bg-slate-700 text-white border-slate-700 shadow-sm' : 'bg-white text-slate-700 border-slate-300'}">
+                                📉 윗꼬리밀림
+                            </button>
                         </div>
                     </div>
                 `;
+            }).join('');
+
+            container.innerHTML = captureToolbarHtml + guideBanner + cardsHtml;
+        }
+
+        function getPickSignalCategory(item) {
+            const rate = item.krxRate !== undefined ? item.krxRate : (item.preRate !== undefined ? item.preRate : item.nxtRate);
+            if (typeof rate !== 'number' || isNaN(rate)) return 'pending';
+            if (rate > 6.5) return 'overheat';
+            if (rate >= 2.0) return 'pass';
+            if (rate > 0) return 'weak_flat';
+            return 'weak_pass';
+        }
+
+        function isItemPrePassed(item) {
+            return getPickSignalCategory(item) === 'pass';
+        }
+
+        function setSignalFilter(filterKey) {
+            activeSignalFilter = activeSignalFilter === filterKey && filterKey !== 'all' ? 'all' : filterKey;
+            renderPicks();
+        }
+
+        function renderSignalFilterBar(dayAllPicks) {
+            const bar = document.getElementById('signalFilterBar');
+            const badge = document.getElementById('activeFilterBadge');
+            if (!bar) return;
+
+            const counts = {
+                all: dayAllPicks.length,
+                pass: 0,
+                overheat: 0,
+                weak_flat: 0,
+                weak_pass: 0,
+                pending: 0
+            };
+            dayAllPicks.forEach(item => {
+                const cat = getPickSignalCategory(item);
+                if (counts[cat] !== undefined) counts[cat]++;
+            });
+
+            const filters = [
+                { key: 'all', label: '전체', activeCls: 'bg-slate-900 text-white border-slate-900' },
+                { key: 'pass', label: '🟢 매수후보', activeCls: 'bg-emerald-600 text-white border-emerald-600' },
+                { key: 'overheat', label: '⚠️ 갭과열', activeCls: 'bg-amber-600 text-white border-amber-600' },
+                { key: 'weak_flat', label: '⏸️ 약보합', activeCls: 'bg-slate-600 text-white border-slate-600' },
+                { key: 'weak_pass', label: '💧 약세패스', activeCls: 'bg-sky-600 text-white border-sky-600' },
+                { key: 'pending', label: '⏳ 대기', activeCls: 'bg-indigo-600 text-white border-indigo-600' }
+            ];
+
+            if (badge) {
+                const activeMeta = filters.find(f => f.key === activeSignalFilter);
+                if (activeSignalFilter !== 'all' && activeMeta) {
+                    badge.textContent = `${activeMeta.label} 필터중`;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+
+            bar.innerHTML = filters.map(f => {
+                const isSelected = activeSignalFilter === f.key;
+                const count = counts[f.key] || 0;
+                return `<button type="button" onclick="setSignalFilter('${f.key}')"
+                    class="px-2 py-1 rounded-full border text-[10px] font-extrabold whitespace-nowrap shrink-0 transition ${isSelected ? f.activeCls + ' shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">
+                    ${f.label} <span class="tabular-nums opacity-90">(${count})</span>
+                </button>`;
             }).join('');
         }
 
@@ -2349,7 +2462,10 @@
             const allPicks = getPicks();
             const targetDate = activeDateStr || getTodayStr();
             const dayAllPicks = allPicks.filter(p => p.date === targetDate);
-            const filteredPicks = showOnlyPrePass ? dayAllPicks.filter(isItemPrePassed) : dayAllPicks;
+            renderSignalFilterBar(dayAllPicks);
+            const filteredPicks = activeSignalFilter === 'all'
+                ? dayAllPicks
+                : dayAllPicks.filter(item => getPickSignalCategory(item) === activeSignalFilter);
 
             renderYesterdayWinnersBanner();
             renderAfterMarketCheckPanel(allPicks, targetDate, dayAllPicks);
@@ -2381,8 +2497,16 @@
 
             const container = document.getElementById('picksListContainer');
             if (filteredPicks.length === 0) {
+                const emptyLabels = {
+                    all: '아직 담은 종목이 없습니다.',
+                    pass: '🟢 매수후보(+2.0%~+6.5%) 조건을 통과한 종목이 없습니다.',
+                    overheat: '⚠️ 갭과열(+6.5% 초과) 종목이 없습니다.',
+                    weak_flat: '⏸️ 약보합(0% 초과 ~ +2.0% 미만) 종목이 없습니다.',
+                    weak_pass: '💧 약세패스(0% 이하 마이너스) 종목이 없습니다.',
+                    pending: '⏳ 장전 등락률 입력대기 종목이 없습니다.'
+                };
                 container.innerHTML = `<div class="text-center py-5 text-xs font-bold text-slate-400">
-                    ${showOnlyPrePass ? '장전 합격(+2.0%~+6.5%) 조건을 통과한 종목이 없습니다.' : '아직 담은 종목이 없습니다.'}
+                    ${emptyLabels[activeSignalFilter] || emptyLabels.all}
                 </div>`;
                 return;
             }
