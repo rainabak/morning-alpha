@@ -2472,6 +2472,21 @@
                                     ${isNxtMarket ? '🟣NXT' : '⚪KRX'}
                                 </button>
                                 ${isNxtMarket ? `
+                                <span class="font-extrabold text-purple-800">NXT</span>
+                                <input type="number" step="0.01" inputmode="decimal" value="${typeof item.nxtRate === 'number' ? item.nxtRate : ''}" placeholder="08:30"
+                                    onchange="updateManualRate(${item.id}, 'NXT', this.value)"
+                                    class="w-14 px-1 py-0.5 text-center font-bold bg-white border border-purple-300 rounded text-slate-900 tabular-nums focus:outline-none focus:border-purple-600">
+                                <span class="text-slate-500 font-bold">%</span>
+                                ` : ''}
+                                <span class="font-extrabold text-sky-900">KRX</span>
+                                <input type="number" step="0.01" inputmode="decimal" value="${typeof item.krxRate === 'number' ? item.krxRate : ''}" placeholder="08:55"
+                                    onchange="updateManualRate(${item.id}, 'KRX', this.value)"
+                                    class="w-14 px-1 py-0.5 text-center font-bold bg-white border border-sky-300 rounded text-slate-900 tabular-nums focus:outline-none focus:border-sky-600">
+                                <span class="text-slate-500 font-bold">%</span>
+                            </div>
+                            <div class="shrink-0">${signalBadge}</div>
+                        </div>
+
                         ${hasCloseData || hasAfterData ? `
                         <!-- 15:30 마감 & NXT 애프터 종가·등락률 표시줄 -->
                         <div class="flex flex-col gap-1 px-2 py-1 rounded-lg bg-white/80 border border-slate-200/80 text-[11px] tabular-nums">
