@@ -1760,6 +1760,155 @@
             return [];
         }
 
+        // 영웅문S# 관심종목 표(15:30 마감 · 15:40~20:00 NXT 애프터 공용) 정밀 행/열/색상 파서
+        async function parseInterestTableFromImage(file, dayPicks) {
+            const { origCanvas, origCtx, ocrCanvas, scale } = await loadDualCanvasesForTableOcr(file);
+            const { data } = await Tesseract.recognize(ocrCanvas, 'kor+eng');
+            const words = extractWordsFromTesseractData(data).filter(w => w && w.text && w.text.trim() && w.bbox);
+            const ocrW = ocrCanvas.width;
+            const ocrH = ocrCanvas.height;
+            const parsedList = [];
+
+            if (words.length > 0) {
+                // 1) 좌측 종목명 열(0~42%)의 단어들을 행(Y좌표) 단위로 묶기
+                const leftWords = words
+                    .filter(w => ((w.bbox.x0 + w.bbox.x1) / 2) < ocrW * 0.42 && w.bbox.x0 < ocrW * 0.36)
+                    .sort((a, b) => a.bbox.y0 - b.bbox.y0 || a.bbox.x0 - b.bbox.x0);
+
+                const clusters = [];
+                leftWords.forEach(w => {
+                    const cy = (w.bbox.y0 + w.bbox.y1) / 2;
+                    const wh = Math.max(10, w.bbox.y1 - w.bbox.y0);
+                    const match = clusters.find(c => Math.abs(cy - c.cy) <= Math.max(wh * 0.85, ocrH * 0.012));
+                    if (match) {
+                        match.words.push(w);
+                        match.y0 = Math.min(match.y0, w.bbox.y0);
+                        match.y1 = Math.max(match.y1, w.bbox.y1);
+                        match.x0 = Math.min(match.x0, w.bbox.x0);
+                        match.x1 = Math.max(match.x1, w.bbox.x1);
+                        match.cy = (match.y0 + match.y1) / 2;
+                    } else {
+                        clusters.push({ words: [w], y0: w.bbox.y0, y1: w.bbox.y1, x0: w.bbox.x0, x1: w.bbox.x1, cy });
+                    }
+                });
+
+                clusters.forEach(c => {
+                    c.words.sort((a, b) => a.bbox.x0 - b.bbox.x0);
+                    c.text = c.words.map(w => w.text.trim()).join('');
+                });
+
+                const matchedRows = [];
+                dayPicks.forEach(p => {
+                    const hit = clusters.find(c => !/NXT거래가능|종목명|현재가/.test(c.text) && fuzzyStockMatch(c.text, p.name));
+                    if (hit) matchedRows.push({ pick: p, cluster: hit });
+                });
+
+                matchedRows.sort((a, b) => a.cluster.y0 - b.cluster.y0);
+
+                const gaps = [];
+                for (let i = 1; i < matchedRows.length; i++) {
+                    const g = matchedRows[i].cluster.y0 - matchedRows[i - 1].cluster.y0;
+                    if (g > ocrH * 0.035 && g < ocrH * 0.16) gaps.push(g);
+                }
+                gaps.sort((a, b) => a - b);
+                const estRowH = gaps.length > 0
+                    ? gaps[Math.floor(gaps.length / 2)]
+                    : Math.max(ocrH * 0.072, 60);
+
+                matchedRows.forEach((entry, idx) => {
+                    const { pick: p, cluster: c } = entry;
+                    let bandTop = c.y0 - estRowH * 0.25;
+                    let bandBottom = c.y0 + estRowH * 0.85;
+                    if (idx > 0) {
+                        const prevY = matchedRows[idx - 1].cluster.y0;
+                        bandTop = Math.max(bandTop, (prevY + c.y0) / 2 + 2);
+                    }
+                    if (idx < matchedRows.length - 1) {
+                        const nextY = matchedRows[idx + 1].cluster.y0;
+                        bandBottom = Math.min(bandBottom, (c.y0 + nextY) / 2 + estRowH * 0.12);
+                    }
+
+                    const rowWords = words
+                        .filter(w => {
+                            const wcy = (w.bbox.y0 + w.bbox.y1) / 2;
+                            return wcy >= bandTop && wcy <= bandBottom;
+                        })
+                        .sort((a, b) => a.bbox.x0 - b.bbox.x0);
+
+                    const rowFullText = rowWords.map(w => w.text).join(' ');
+                    const hasNxtBadge = /NXT/i.test(rowFullText);
+
+                    // 2) 현재가 열 탐색 (x중심 34% ~ 62%)
+                    let price = undefined;
+                    let priceWord = null;
+                    for (const w of rowWords) {
+                        const wcx = (w.bbox.x0 + w.bbox.x1) / 2;
+                        if (wcx >= ocrW * 0.34 && wcx <= ocrW * 0.62) {
+                            const cleaned = w.text.replace(/[^\d,]/g, '');
+                            if (/^\d{1,3}(?:,\d{3})+$|^\d{3,7}$/.test(cleaned)) {
+                                const num = parseInt(cleaned.replace(/,/g, ''), 10);
+                                if (!isNaN(num) && num >= 100) {
+                                    price = num;
+                                    priceWord = w;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    // 3) 등락률(%) 열 탐색 (x중심 54% ~ 85%)
+                    let rate = undefined;
+                    let rateWord = null;
+                    const rateCandidates = rowWords.filter(w => {
+                        const wcx = (w.bbox.x0 + w.bbox.x1) / 2;
+                        return wcx >= ocrW * 0.54 && wcx <= ocrW * 0.85 && /[+-]?\d+\.\d+/.test(w.text);
+                    });
+                    if (rateCandidates.length > 0) {
+                        rateWord = rateCandidates.find(w => w.text.includes('%')) || rateCandidates[0];
+                        const m = rateWord.text.match(/([+-]?\d+\.\d+)/);
+                        if (m) rate = parseFloat(m[1]);
+                    }
+
+                    // 4) 원본 픽셀 색상(빨강/파랑/검정)으로 부호 및 보합(0%) 정밀 보정
+                    const rateColor = rateWord ? detectWordColorOnCanvas(origCtx, origCanvas, rateWord.bbox, scale) : 'neutral';
+                    const priceColor = priceWord ? detectWordColorOnCanvas(origCtx, origCanvas, priceWord.bbox, scale) : 'neutral';
+                    const effectiveColor = rateColor !== 'neutral' ? rateColor : priceColor;
+
+                    if (typeof rate === 'number' && !isNaN(rate)) {
+                        if (effectiveColor === 'blue') rate = -Math.abs(rate);
+                        else if (effectiveColor === 'red') rate = Math.abs(rate);
+                        else if (rateWord && rateWord.text.includes('-')) rate = -Math.abs(rate);
+                    } else if (price !== undefined && priceColor === 'neutral') {
+                        rate = 0;
+                    }
+
+                    if (price !== undefined || rate !== undefined) {
+                        parsedList.push({ pick: p, price, rate, hasNxtBadge });
+                    }
+                });
+            }
+
+            // 보조 폴백: 좌표 매칭 실패 시 텍스트 라인 기반 스캔
+            if (parsedList.length === 0 && data.text) {
+                const lines = data.text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                dayPicks.forEach(p => {
+                    const idx = lines.findIndex(line => fuzzyStockMatch(line, p.name));
+                    if (idx !== -1) {
+                        const chunk = lines.slice(idx, idx + 3).join(' ');
+                        const pctMatch = chunk.match(/([+-]?\d+\.\d+)\s*%/);
+                        if (pctMatch) {
+                            const rate = parseFloat(pctMatch[1]);
+                            if (!isNaN(rate)) {
+                                parsedList.push({ pick: p, price: undefined, rate, hasNxtBadge: /NXT/i.test(chunk) });
+                            }
+                        }
+                    }
+                });
+            }
+
+            return parsedList;
+        }
+
         // 🏁 15:30 장 마감 관심종목 캡처 자동 반영 (종가 · 등락률 · 🔥올랐다/➖보합/💧내렸다 일괄 반영)
         async function handleCloseMarketImageUpload(event) {
             const file = event.target.files?.[0];
@@ -1769,186 +1918,30 @@
             statusEl.textContent = '⏳ 15:30 마감 캡처에서 종목별 종가 · 등락률 · 상승/하락 색상을 정밀 판독 중...';
 
             try {
-                const { origCanvas, origCtx, ocrCanvas, scale } = await loadDualCanvasesForTableOcr(file);
-                const { data } = await Tesseract.recognize(ocrCanvas, 'kor+eng');
-                const words = extractWordsFromTesseractData(data).filter(w => w && w.text && w.text.trim() && w.bbox);
-                const ocrW = ocrCanvas.width;
-                const ocrH = ocrCanvas.height;
-
                 const picks = getPicks();
                 const dayPicks = picks.filter(p => p.date === activeDateStr);
+                const parsedList = await parseInterestTableFromImage(file, dayPicks);
                 let updatedCount = 0;
                 let winCnt = 0, flatCnt = 0, lossCnt = 0;
 
-                if (words.length > 0) {
-                    // 1) 좌측 종목명 열(0~40%)의 단어들을 행(Y좌표) 단위로 묶기
-                    const leftWords = words
-                        .filter(w => ((w.bbox.x0 + w.bbox.x1) / 2) < ocrW * 0.42 && w.bbox.x0 < ocrW * 0.36)
-                        .sort((a, b) => a.bbox.y0 - b.bbox.y0 || a.bbox.x0 - b.bbox.x0);
-
-                    const clusters = [];
-                    leftWords.forEach(w => {
-                        const cy = (w.bbox.y0 + w.bbox.y1) / 2;
-                        const wh = Math.max(10, w.bbox.y1 - w.bbox.y0);
-                        const match = clusters.find(c => Math.abs(cy - c.cy) <= Math.max(wh * 0.85, ocrH * 0.012));
-                        if (match) {
-                            match.words.push(w);
-                            match.y0 = Math.min(match.y0, w.bbox.y0);
-                            match.y1 = Math.max(match.y1, w.bbox.y1);
-                            match.x0 = Math.min(match.x0, w.bbox.x0);
-                            match.x1 = Math.max(match.x1, w.bbox.x1);
-                            match.cy = (match.y0 + match.y1) / 2;
+                parsedList.forEach(({ pick: p, price, rate, hasNxtBadge }) => {
+                    if (hasNxtBadge) p.marketType = 'NXT';
+                    if (price !== undefined) p.closePrice = price;
+                    if (rate !== undefined) {
+                        p.closeRate = rate;
+                        if (rate > 0) {
+                            p.result = 'win';
+                            winCnt++;
+                        } else if (rate < 0) {
+                            p.result = 'loss';
+                            lossCnt++;
                         } else {
-                            clusters.push({ words: [w], y0: w.bbox.y0, y1: w.bbox.y1, x0: w.bbox.x0, x1: w.bbox.x1, cy });
+                            p.result = 'flat';
+                            flatCnt++;
                         }
-                    });
-
-                    clusters.forEach(c => {
-                        c.words.sort((a, b) => a.bbox.x0 - b.bbox.x0);
-                        c.text = c.words.map(w => w.text.trim()).join('');
-                    });
-
-                    // 각 담긴 종목과 매칭되는 행 클러스터 탐색
-                    const matchedRows = [];
-                    dayPicks.forEach(p => {
-                        const hit = clusters.find(c => !/NXT거래가능|종목명|현재가/.test(c.text) && fuzzyStockMatch(c.text, p.name));
-                        if (hit) {
-                            matchedRows.push({ pick: p, cluster: hit });
-                        }
-                    });
-
-                    matchedRows.sort((a, b) => a.cluster.y0 - b.cluster.y0);
-
-                    // 행 높이 추정 (매칭된 종목들 간 세로 간격 중앙값 활용)
-                    const gaps = [];
-                    for (let i = 1; i < matchedRows.length; i++) {
-                        const g = matchedRows[i].cluster.y0 - matchedRows[i - 1].cluster.y0;
-                        if (g > ocrH * 0.035 && g < ocrH * 0.16) gaps.push(g);
                     }
-                    gaps.sort((a, b) => a - b);
-                    const estRowH = gaps.length > 0
-                        ? gaps[Math.floor(gaps.length / 2)]
-                        : Math.max(ocrH * 0.072, 60);
-
-                    matchedRows.forEach((entry, idx) => {
-                        const { pick: p, cluster: c } = entry;
-                        let bandTop = c.y0 - estRowH * 0.25;
-                        let bandBottom = c.y0 + estRowH * 0.85;
-                        if (idx > 0) {
-                            const prevY = matchedRows[idx - 1].cluster.y0;
-                            bandTop = Math.max(bandTop, (prevY + c.y0) / 2 + 2);
-                        }
-                        if (idx < matchedRows.length - 1) {
-                            const nextY = matchedRows[idx + 1].cluster.y0;
-                            bandBottom = Math.min(bandBottom, (c.y0 + nextY) / 2 + estRowH * 0.12);
-                        }
-
-                        const rowWords = words
-                            .filter(w => {
-                                const wcy = (w.bbox.y0 + w.bbox.y1) / 2;
-                                return wcy >= bandTop && wcy <= bandBottom;
-                            })
-                            .sort((a, b) => a.bbox.x0 - b.bbox.x0);
-
-                        // NXT거래가능 여부 자동 감지
-                        const rowFullText = rowWords.map(w => w.text).join(' ');
-                        if (/NXT/i.test(rowFullText)) {
-                            p.marketType = 'NXT';
-                        }
-
-                        // 2) 현재가(종가) 열 탐색 (x중심 35% ~ 62%)
-                        let closePrice = undefined;
-                        let priceWord = null;
-                        for (const w of rowWords) {
-                            const wcx = (w.bbox.x0 + w.bbox.x1) / 2;
-                            if (wcx >= ocrW * 0.34 && wcx <= ocrW * 0.62) {
-                                const cleaned = w.text.replace(/[^\d,]/g, '');
-                                if (/^\d{1,3}(?:,\d{3})+$|^\d{3,7}$/.test(cleaned)) {
-                                    const num = parseInt(cleaned.replace(/,/g, ''), 10);
-                                    if (!isNaN(num) && num >= 100) {
-                                        closePrice = num;
-                                        priceWord = w;
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-
-                        // 3) 등락률(%) 열 탐색 (x중심 54% ~ 85%)
-                        let closeRate = undefined;
-                        let rateWord = null;
-                        const rateCandidates = rowWords.filter(w => {
-                            const wcx = (w.bbox.x0 + w.bbox.x1) / 2;
-                            return wcx >= ocrW * 0.54 && wcx <= ocrW * 0.85 && /[+-]?\d+\.\d+/.test(w.text);
-                        });
-                        if (rateCandidates.length > 0) {
-                            rateWord = rateCandidates.find(w => w.text.includes('%')) || rateCandidates[0];
-                            const m = rateWord.text.match(/([+-]?\d+\.\d+)/);
-                            if (m) closeRate = parseFloat(m[1]);
-                        }
-
-                        // 4) 원본 픽셀 색상(빨강/파랑/검정)으로 부호 및 보합(0%) 정밀 보정
-                        const rateColor = rateWord ? detectWordColorOnCanvas(origCtx, origCanvas, rateWord.bbox, scale) : 'neutral';
-                        const priceColor = priceWord ? detectWordColorOnCanvas(origCtx, origCanvas, priceWord.bbox, scale) : 'neutral';
-                        const effectiveColor = rateColor !== 'neutral' ? rateColor : priceColor;
-
-                        if (typeof closeRate === 'number' && !isNaN(closeRate)) {
-                            if (effectiveColor === 'blue') {
-                                closeRate = -Math.abs(closeRate);
-                            } else if (effectiveColor === 'red') {
-                                closeRate = Math.abs(closeRate);
-                            } else if (rateWord && rateWord.text.includes('-')) {
-                                closeRate = -Math.abs(closeRate);
-                            }
-                        } else if (closePrice !== undefined) {
-                            // 등락률 칸이 비어 있고 현재가가 검정색(neutral)이면 보합(0.00%)으로 자동 인식!
-                            if (priceColor === 'neutral') {
-                                closeRate = 0;
-                            }
-                        }
-
-                        if (closePrice !== undefined || closeRate !== undefined) {
-                            if (closePrice !== undefined) p.closePrice = closePrice;
-                            if (closeRate !== undefined) {
-                                p.closeRate = closeRate;
-                                if (closeRate > 0) {
-                                    p.result = 'win';
-                                    winCnt++;
-                                } else if (closeRate < 0) {
-                                    p.result = 'loss';
-                                    lossCnt++;
-                                } else {
-                                    p.result = 'flat';
-                                    flatCnt++;
-                                }
-                            }
-                            updatedCount++;
-                        }
-                    });
-                }
-
-                // 보조 폴백: 좌표 매칭 실패 시 텍스트 라인 기반 스캔
-                if (updatedCount === 0 && data.text) {
-                    const lines = data.text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-                    dayPicks.forEach(p => {
-                        const idx = lines.findIndex(line => fuzzyStockMatch(line, p.name));
-                        if (idx !== -1) {
-                            const chunk = lines.slice(idx, idx + 3).join(' ');
-                            const pctMatch = chunk.match(/([+-]?\d+\.\d+)\s*%/);
-                            if (pctMatch) {
-                                const rate = parseFloat(pctMatch[1]);
-                                if (!isNaN(rate)) {
-                                    p.closeRate = rate;
-                                    p.result = rate > 0 ? 'win' : rate < 0 ? 'loss' : 'flat';
-                                    if (rate > 0) winCnt++;
-                                    else if (rate < 0) lossCnt++;
-                                    else flatCnt++;
-                                    updatedCount++;
-                                }
-                            }
-                        }
-                    });
-                }
+                    updatedCount++;
+                });
 
                 savePicks(picks);
                 statusEl.textContent = `🏁 15:30 마감 반영 완료: ${updatedCount}종목 자동 업데이트 (🔥상승 ${winCnt} · ➖보합 ${flatCnt} · 💧하락 ${lossCnt})`;
@@ -1956,6 +1949,84 @@
             } catch (err) {
                 console.error(err);
                 statusEl.textContent = '⚠️ 15:30 마감 캡처 인식 중 오류가 발생했습니다.';
+            }
+            event.target.value = '';
+        }
+
+        // 🌆 15:40~20:00 NXT 애프터마켓 캡처 자동 반영 (종가 대비 지지/밀림 자동 판정)
+        async function handleAfterMarketImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const statusEl = document.getElementById('afterOcrStatus');
+            if (statusEl) {
+                statusEl.classList.remove('hidden');
+                statusEl.textContent = '⏳ NXT 애프터마켓 캡처에서 가격·등락률을 읽고 15:30 종가와 비교 중...';
+            }
+
+            try {
+                const picks = getPicks();
+                const dayPicks = picks.filter(p => p.date === activeDateStr);
+                const parsedList = await parseInterestTableFromImage(file, dayPicks);
+
+                // NXT 표시가 있거나 NXT 가능 종목을 우선 반영 (없으면 전체 매칭 종목 반영)
+                const hasAnyNxtRow = parsedList.some(item => item.hasNxtBadge || item.pick.marketType === 'NXT');
+                let updatedCount = 0;
+                let holdCnt = 0, fadeCnt = 0;
+
+                parsedList.forEach(({ pick: p, price, rate, hasNxtBadge }) => {
+                    if (hasNxtBadge) p.marketType = 'NXT';
+                    // NXT 전용 캡처 시 KRX 전용 종목(가격 변동 없음)은 종가와 동일하면 건너뛰기
+                    if (hasAnyNxtRow && !hasNxtBadge && p.marketType !== 'NXT') {
+                        if (typeof p.closePrice === 'number' && price === p.closePrice) return;
+                    }
+
+                    if (price !== undefined) p.afterPrice = price;
+                    if (rate !== undefined) p.afterRate = rate;
+
+                    // 15:30 종가 대비 애프터마켓 흐름 자동 판정 (🛡️ 종가지지 vs 📉 윗꼬리밀림)
+                    let diffFromClosePct = null;
+                    if (typeof p.closePrice === 'number' && p.closePrice > 0 && typeof price === 'number') {
+                        diffFromClosePct = ((price - p.closePrice) / p.closePrice) * 100;
+                    } else if (typeof p.closeRate === 'number' && typeof rate === 'number') {
+                        diffFromClosePct = rate - p.closeRate;
+                    }
+
+                    if (diffFromClosePct !== null) {
+                        // 15:30 종가 대비 -0.25% 이내 방어 또는 추가 상승이면 '종가지지'
+                        if (diffFromClosePct >= -0.25) {
+                            p.afterStatus = 'hold';
+                            holdCnt++;
+                        } else {
+                            p.afterStatus = 'fade';
+                            fadeCnt++;
+                        }
+                    } else if (typeof rate === 'number') {
+                        if (rate > 0) {
+                            p.afterStatus = 'hold';
+                            holdCnt++;
+                        } else if (rate < 0) {
+                            p.afterStatus = 'fade';
+                            fadeCnt++;
+                        }
+                    }
+                    updatedCount++;
+                });
+
+                savePicks(picks);
+                const msg = `🌆 애프터마켓 ${updatedCount}종목 반영 완료 (🛡️종가지지 ${holdCnt} · 📉밀림 ${fadeCnt})`;
+                const afterStatusAfterRender = document.getElementById('afterOcrStatus');
+                if (afterStatusAfterRender) {
+                    afterStatusAfterRender.classList.remove('hidden');
+                    afterStatusAfterRender.textContent = msg;
+                }
+                showToast(msg, '🌆');
+            } catch (err) {
+                console.error(err);
+                const afterStatusAfterRender = document.getElementById('afterOcrStatus');
+                if (afterStatusAfterRender) {
+                    afterStatusAfterRender.classList.remove('hidden');
+                    afterStatusAfterRender.textContent = '⚠️ 애프터마켓 캡처 인식 중 오류가 발생했습니다.';
+                }
             }
             event.target.value = '';
         }
@@ -2121,8 +2192,23 @@
             const winners = dayAllPicks.filter(p => p.result === 'win');
             if (countEl) countEl.textContent = winners.length;
 
+            // NXT 애프터마켓 캡처 업로드 바 (패널 상단 고정)
+            const captureToolbarHtml = `
+                <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-purple-50 border border-purple-200">
+                    <div class="min-w-0">
+                        <div class="text-[11px] font-black text-purple-950">📸 15:40~20:00 NXT 애프터 자동 판독</div>
+                        <div class="text-[10px] font-bold text-purple-700 truncate">캡처 올리면 15:30 종가 대비 지지/밀림 자동 체크</div>
+                    </div>
+                    <label class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-purple-700 active:bg-purple-800 text-white text-[11px] font-extrabold shrink-0 whitespace-nowrap shadow-sm">
+                        📸 애프터캡처
+                        <input type="file" accept="image/*" class="hidden" onchange="handleAfterMarketImageUpload(event)">
+                    </label>
+                </div>
+                <div id="afterOcrStatus" class="hidden text-[11px] font-bold text-purple-900 bg-purple-100/80 px-2.5 py-1.5 rounded-lg border border-purple-200"></div>
+            `;
+
             if (winners.length === 0) {
-                container.innerHTML = `
+                container.innerHTML = captureToolbarHtml + `
                     <div class="text-center py-4 px-3 rounded-lg border border-dashed border-purple-200 text-xs font-medium text-slate-500">
                         오늘 <b>🔥올랐다</b>로 체크된 종목이 아직 없습니다.<br>
                         <span class="text-[11px] text-slate-400">장 마감 후 🏁 15:30 마감 캡처를 올리거나 🔥올랐다를 누르면 자동 집계됩니다.</span>
@@ -2151,12 +2237,36 @@
                     💡 오늘 상승 마감 종목의 장 마감 후 공시·뉴스와 애프터마켓 종가 지지 여부를 체크하세요.
                    </div>`;
 
-            container.innerHTML = guideBanner + enriched.map(item => {
+            container.innerHTML = captureToolbarHtml + guideBanner + enriched.map(item => {
                 const isHolding = item.afterStatus === 'hold';
                 const isFading = item.afterStatus === 'fade';
                 const closeBadge = typeof item.closeRate === 'number'
                     ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 tabular-nums">${item.closeRate > 0 ? '+' : ''}${item.closeRate.toFixed(2)}%</span>`
                     : '';
+
+                // 애프터마켓 가격 vs 15:30 종가 비교 요약줄
+                const hasAfterVal = typeof item.afterPrice === 'number' || typeof item.afterRate === 'number';
+                let afterCompareHtml = '';
+                if (hasAfterVal) {
+                    let vsCloseStr = '';
+                    let vsColor = 'text-slate-600';
+                    if (typeof item.closePrice === 'number' && item.closePrice > 0 && typeof item.afterPrice === 'number') {
+                        const diffPct = ((item.afterPrice - item.closePrice) / item.closePrice) * 100;
+                        vsCloseStr = `종가대비 ${diffPct > 0 ? '+' : ''}${diffPct.toFixed(2)}%`;
+                        vsColor = diffPct >= 0 ? 'text-rose-600' : 'text-blue-600';
+                    } else if (typeof item.closeRate === 'number' && typeof item.afterRate === 'number') {
+                        const diffPct = item.afterRate - item.closeRate;
+                        vsCloseStr = `종가대비 ${diffPct > 0 ? '+' : ''}${diffPct.toFixed(2)}%p`;
+                        vsColor = diffPct >= 0 ? 'text-rose-600' : 'text-blue-600';
+                    }
+                    afterCompareHtml = `
+                        <div class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-white/90 border border-purple-200/80 text-[10px] sm:text-[11px] tabular-nums">
+                            <span class="font-extrabold text-purple-900">🌆 애프터 ${typeof item.afterPrice === 'number' ? item.afterPrice.toLocaleString() + '원' : ''} ${typeof item.afterRate === 'number' ? `(${item.afterRate > 0 ? '+' : ''}${item.afterRate.toFixed(2)}%)` : ''}</span>
+                            ${vsCloseStr ? `<span class="font-black ${vsColor}">${vsCloseStr}</span>` : ''}
+                        </div>
+                    `;
+                }
+
                 return `
                     <div class="p-2.5 rounded-xl border ${isHolding ? 'bg-emerald-50/80 border-emerald-300' : isFading ? 'bg-slate-100 border-slate-300' : 'bg-slate-50/70 border-slate-200'} space-y-1.5">
                         <div class="flex items-center justify-between gap-1.5">
@@ -2171,6 +2281,7 @@
                                 📰 공시·뉴스↗
                             </button>
                         </div>
+                        ${afterCompareHtml}
                         <div class="flex items-center justify-between gap-1.5 pt-0.5">
                             <span class="text-[11px] font-bold text-slate-600">NXT 애프터 흐름:</span>
                             <div class="flex items-center gap-1">
@@ -2286,6 +2397,7 @@
                 const hasBuyPrice = typeof item.buyPrice === 'number' && item.buyPrice > 0;
                 const hasIntradayData = intradayTags.length > 0 || hasBuyPrice;
                 const hasCloseData = typeof item.closePrice === 'number' || typeof item.closeRate === 'number';
+                const hasAfterData = typeof item.afterPrice === 'number' || typeof item.afterRate === 'number';
                 const cardBg = isWin ? 'bg-rose-50/70 border-rose-300'
                     : isLoss ? 'bg-blue-50/70 border-blue-300'
                     : isFlat ? 'bg-slate-100 border-slate-300'
@@ -2360,28 +2472,28 @@
                                     ${isNxtMarket ? '🟣NXT' : '⚪KRX'}
                                 </button>
                                 ${isNxtMarket ? `
-                                    <span class="font-extrabold text-purple-800">NXT</span>
-                                    <input type="number" step="0.01" value="${item.nxtRate !== undefined ? item.nxtRate : ''}" placeholder="08:30"
-                                        onchange="updateManualRate(${item.id}, 'NXT', this.value)"
-                                        class="w-14 px-1.5 py-0.5 text-center font-bold bg-white border border-purple-200 rounded text-slate-900">
-                                ` : ''}
-                                <span class="font-extrabold text-sky-800">KRX</span>
-                                <input type="number" step="0.01" value="${item.krxRate !== undefined ? item.krxRate : ''}" placeholder="08:55"
-                                    onchange="updateManualRate(${item.id}, 'KRX', this.value)"
-                                    class="w-14 px-1.5 py-0.5 text-center font-bold bg-white border border-sky-200 rounded text-slate-900">
-                                <span class="text-slate-500 font-bold">%</span>
+                        ${hasCloseData || hasAfterData ? `
+                        <!-- 15:30 마감 & NXT 애프터 종가·등락률 표시줄 -->
+                        <div class="flex flex-col gap-1 px-2 py-1 rounded-lg bg-white/80 border border-slate-200/80 text-[11px] tabular-nums">
+                            ${hasCloseData ? `
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-extrabold text-slate-600">🏁 15:30 마감</span>
+                                <div class="flex items-center gap-2 font-black">
+                                    ${typeof item.closePrice === 'number' ? `<span class="text-slate-900">${item.closePrice.toLocaleString()}원</span>` : ''}
+                                    ${typeof item.closeRate === 'number' ? `<span class="${item.closeRate > 0 ? 'text-rose-600' : item.closeRate < 0 ? 'text-blue-600' : 'text-slate-600'}">${item.closeRate > 0 ? '+' : ''}${item.closeRate.toFixed(2)}%</span>` : ''}
+                                </div>
                             </div>
-                            <div>${signalBadge}</div>
-                        </div>
-
-                        ${hasCloseData ? `
-                        <!-- 15:30 마감 종가·등락률 표시줄 -->
-                        <div class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-white/80 border border-slate-200/80 text-[11px] tabular-nums">
-                            <span class="font-extrabold text-slate-600">🏁 15:30 마감</span>
-                            <div class="flex items-center gap-2 font-black">
-                                ${typeof item.closePrice === 'number' ? `<span class="text-slate-900">${item.closePrice.toLocaleString()}원</span>` : ''}
-                                ${typeof item.closeRate === 'number' ? `<span class="${item.closeRate > 0 ? 'text-rose-600' : item.closeRate < 0 ? 'text-blue-600' : 'text-slate-600'}">${item.closeRate > 0 ? '+' : ''}${item.closeRate.toFixed(2)}%</span>` : ''}
+                            ` : ''}
+                            ${hasAfterData ? `
+                            <div class="flex items-center justify-between gap-2 ${hasCloseData ? 'pt-0.5 border-t border-slate-100' : ''}">
+                                <span class="font-extrabold text-purple-800">🌆 NXT 애프터</span>
+                                <div class="flex items-center gap-1.5 font-black">
+                                    ${typeof item.afterPrice === 'number' ? `<span class="text-slate-900">${item.afterPrice.toLocaleString()}원</span>` : ''}
+                                    ${typeof item.afterRate === 'number' ? `<span class="${item.afterRate > 0 ? 'text-rose-600' : item.afterRate < 0 ? 'text-blue-600' : 'text-slate-600'}">${item.afterRate > 0 ? '+' : ''}${item.afterRate.toFixed(2)}%</span>` : ''}
+                                    ${item.afterStatus === 'hold' ? `<span class="text-[10px] px-1 rounded bg-emerald-100 text-emerald-800">🛡️지지</span>` : item.afterStatus === 'fade' ? `<span class="text-[10px] px-1 rounded bg-slate-200 text-slate-700">📉밀림</span>` : ''}
+                                </div>
                             </div>
+                            ` : ''}
                         </div>
                         ` : ''}
 
@@ -2532,8 +2644,11 @@
                     const closeStr = typeof p.closePrice === 'number' || typeof p.closeRate === 'number'
                         ? ` 🏁${typeof p.closePrice === 'number' ? p.closePrice.toLocaleString() + '원' : ''}${typeof p.closeRate === 'number' ? `(${p.closeRate > 0 ? '+' : ''}${p.closeRate.toFixed(2)}%)` : ''}`
                         : '';
+                    const afterStr = typeof p.afterPrice === 'number' || typeof p.afterRate === 'number'
+                        ? ` 🌆애프터:${typeof p.afterPrice === 'number' ? p.afterPrice.toLocaleString() + '원' : ''}${typeof p.afterRate === 'number' ? `(${p.afterRate > 0 ? '+' : ''}${p.afterRate.toFixed(2)}%)` : ''}${p.afterStatus === 'hold' ? '[🛡️지지]' : p.afterStatus === 'fade' ? '[📉밀림]' : ''}`
+                        : '';
                     const tagStr = Array.isArray(p.intradayTags) && p.intradayTags.length > 0 ? ` {${p.intradayTags.join(', ')}}` : '';
-                    return `- ${p.name}${rateStr}${closeStr} [${p.reason}]${tagStr} ➔ ${resLabel}`;
+                    return `- ${p.name}${rateStr}${closeStr}${afterStr} [${p.reason}]${tagStr} ➔ ${resLabel}`;
                 }),
                 memos[activeDateStr] ? `\n📝 복기 메모:\n${memos[activeDateStr]}` : ''
             ].filter(Boolean);
