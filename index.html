@@ -641,6 +641,10 @@
         let copyQueue = [];
         let isMemoEditing = false;
 
+        // 장중 집중 관찰용 상태 태그 및 카드별 펼침 상태
+        const INTRADAY_TAGS = ['💪시가지지', '💰프매유입', '🔥거래폭발', '⚠️윗꼬리'];
+        const openIntradayIds = new Set();
+
         // ==========================================
         // 2. 공통 유틸리티 (시계 · 날짜 · 토스트 · 클립보드)
         // ==========================================
@@ -1888,6 +1892,45 @@
             return `https://m.stock.naver.com/search?query=${encodeURIComponent(name)}`;
         }
 
+        function getNaverSupplyUrl(name) {
+            const code = KR_STOCK_CODES[name];
+            if (code) return `https://m.stock.naver.com/domestic/stock/${code}/price`;
+            return `https://m.search.naver.com/search.naver?query=${encodeURIComponent(name + ' 투자자별 매매동향')}`;
+        }
+
+        function toggleIntradayDrawer(id) {
+            if (openIntradayIds.has(id)) openIntradayIds.delete(id);
+            else openIntradayIds.add(id);
+            renderPicks();
+        }
+
+        function toggleIntradayTag(id, tag) {
+            openIntradayIds.add(id);
+            const picks = getPicks().map(p => {
+                if (p.id === id) {
+                    const tags = Array.isArray(p.intradayTags) ? [...p.intradayTags] : [];
+                    const idx = tags.indexOf(tag);
+                    if (idx >= 0) tags.splice(idx, 1);
+                    else tags.push(tag);
+                    return { ...p, intradayTags: tags };
+                }
+                return p;
+            });
+            savePicks(picks);
+        }
+
+        function updateIntradayBuyPrice(id, valStr) {
+            const parsed = valStr === '' ? undefined : parseFloat(valStr);
+            const price = parsed && parsed > 0 ? parsed : undefined;
+            const picks = getPicks().map(p => (p.id === id ? { ...p, buyPrice: price } : p));
+            localStorage.setItem(STORAGE_KEYS.PICKS, JSON.stringify(picks));
+
+            const tpEl = document.getElementById(`intraTp_${id}`);
+            const slEl = document.getElementById(`intraSl_${id}`);
+            if (tpEl) tpEl.textContent = price ? `${Math.round(price * 1.035).toLocaleString()}원` : '-';
+            if (slEl) slEl.textContent = price ? `${Math.round(price * 0.98).toLocaleString()}원` : '-';
+        }
+
         function renderPicks() {
             const allPicks = getPicks();
             const targetDate = activeDateStr || getTodayStr();
@@ -1936,6 +1979,10 @@
                 const isLoss = item.result === 'loss';
                 const isFlat = item.result === 'flat';
                 const isNxtMarket = item.marketType === 'NXT' || item.nxtRate !== undefined;
+                const isIntradayOpen = openIntradayIds.has(item.id);
+                const intradayTags = Array.isArray(item.intradayTags) ? item.intradayTags : [];
+                const hasBuyPrice = typeof item.buyPrice === 'number' && item.buyPrice > 0;
+                const hasIntradayData = intradayTags.length > 0 || hasBuyPrice;
                 const cardBg = isWin ? 'bg-rose-50/70 border-rose-300'
                     : isLoss ? 'bg-blue-50/70 border-blue-300'
                     : isFlat ? 'bg-slate-100 border-slate-300'
@@ -1959,16 +2006,28 @@
 
                 return `
                     <div class="p-2.5 rounded-xl border ${cardBg} space-y-1.5 transition">
-                        <!-- 1줄: 종목명 + 네이버 버튼 + 삭제 버튼 -->
-                        <div class="flex items-center justify-between gap-1.5">
-                            <div class="flex items-center gap-1.5 min-w-0">
-                                <span class="text-sm font-black text-slate-950 truncate">${escapeHtml(item.name)}</span>
+                        <!-- 1줄: 종목명 + 시세/수급/뉴스 바로가기 + ⚡장중 토글 + 삭제 -->
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[13px] sm:text-sm font-black text-slate-950 truncate min-w-0">${escapeHtml(item.name)}</span>
+                            <div class="flex items-center gap-1 shrink-0">
                                 <a href="${getNaverStockUrl(item.name)}" target="_blank" rel="noopener noreferrer"
-                                    class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 shrink-0 whitespace-nowrap">
-                                    📈 네이버↗
+                                    class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 whitespace-nowrap">
+                                    시세↗
                                 </a>
+                                <a href="${getNaverSupplyUrl(item.name)}" target="_blank" rel="noopener noreferrer"
+                                    class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-800 whitespace-nowrap">
+                                    수급↗
+                                </a>
+                                <button type="button" onclick="openStockNewsSearch('${escapeHtml(item.name).replace(/'/g, "\\'")}')"
+                                    class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-800 whitespace-nowrap">
+                                    뉴스↗
+                                </button>
+                                <button type="button" onclick="toggleIntradayDrawer(${item.id})"
+                                    class="text-[10px] font-extrabold px-1.5 py-0.5 rounded border whitespace-nowrap transition ${isIntradayOpen ? 'bg-amber-600 text-white border-amber-600' : hasIntradayData ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-100 text-slate-700 border-slate-300'}">
+                                    ⚡장중${intradayTags.length > 0 ? `·${intradayTags.length}` : ''}
+                                </button>
+                                <button type="button" onclick="removePick(${item.id})" class="text-slate-400 hover:text-rose-600 pl-0.5 text-xs font-black">✕</button>
                             </div>
-                            <button type="button" onclick="removePick(${item.id})" class="text-slate-400 hover:text-rose-600 px-1 text-xs font-black shrink-0">✕</button>
                         </div>
 
                         <!-- 2줄: 추천 사유(한 줄) + 올랐다/보합/내렸다 버튼(한 줄) -->
@@ -2011,6 +2070,33 @@
                             </div>
                             <div>${signalBadge}</div>
                         </div>
+
+                        ${isIntradayOpen ? `
+                        <!-- 4줄(선택 펼침): 장중 체크 태그 + 종목별 익절/손절 미니 계산기 -->
+                        <div class="p-2 rounded-lg bg-amber-50/70 border border-amber-200 space-y-2">
+                            <div class="grid grid-cols-4 gap-1">
+                                ${INTRADAY_TAGS.map(tag => {
+                                    const active = intradayTags.includes(tag);
+                                    return `<button type="button" onclick="toggleIntradayTag(${item.id}, '${tag}')"
+                                        class="py-1 px-0.5 rounded-md border text-[10px] font-extrabold whitespace-nowrap transition ${active ? 'bg-amber-600 text-white border-amber-600 shadow-sm' : 'bg-white text-slate-700 border-amber-200'}">
+                                        ${tag}
+                                    </button>`;
+                                }).join('')}
+                            </div>
+                            <div class="flex items-center justify-between gap-1.5 text-[11px] tabular-nums">
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <span class="font-extrabold text-amber-950 whitespace-nowrap">매수가</span>
+                                    <input type="number" inputmode="numeric" value="${hasBuyPrice ? item.buyPrice : ''}" placeholder="원 입력"
+                                        oninput="updateIntradayBuyPrice(${item.id}, this.value)"
+                                        class="w-20 px-1.5 py-0.5 text-center font-bold bg-white border border-amber-300 rounded text-slate-900 focus:outline-none focus:border-amber-600">
+                                </div>
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <span class="whitespace-nowrap font-bold text-rose-700">익절 <b id="intraTp_${item.id}">${hasBuyPrice ? Math.round(item.buyPrice * 1.035).toLocaleString() + '원' : '-'}</b></span>
+                                    <span class="whitespace-nowrap font-bold text-blue-700">손절 <b id="intraSl_${item.id}">${hasBuyPrice ? Math.round(item.buyPrice * 0.98).toLocaleString() + '원' : '-'}</b></span>
+                                </div>
+                            </div>
+                        </div>
+                        ` : ''}
                     </div>
                 `;
             }).join('');
@@ -2129,7 +2215,8 @@
                 ...dayPicks.map(p => {
                     const resLabel = p.result === 'win' ? '🔥올랐다' : p.result === 'loss' ? '💧내렸다' : p.result === 'flat' ? '➖보합' : '⏳대기';
                     const rateStr = typeof p.preRate === 'number' ? ` (${p.preRate > 0 ? '+' : ''}${p.preRate}%)` : '';
-                    return `- ${p.name}${rateStr} [${p.reason}] ➔ ${resLabel}`;
+                    const tagStr = Array.isArray(p.intradayTags) && p.intradayTags.length > 0 ? ` {${p.intradayTags.join(', ')}}` : '';
+                    return `- ${p.name}${rateStr} [${p.reason}]${tagStr} ➔ ${resLabel}`;
                 }),
                 memos[activeDateStr] ? `\n📝 복기 메모:\n${memos[activeDateStr]}` : ''
             ].filter(Boolean);
