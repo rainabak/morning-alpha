@@ -1110,19 +1110,37 @@
                 if (seen.has(norm)) continue;
                 seen.add(norm);
 
-                let matchedStock = knownStocks.find(st => norm.includes(st)) || '';
-                if (!matchedStock) {
+                const matchedStocks = [];
+                knownStocks.forEach(st => {
+                    if (norm.includes(st) && !matchedStocks.includes(st)) {
+                        matchedStocks.push(st);
+                    }
+                });
+
+                // 줄임말·합성어(삼전닉스, 삼전·닉스, 현대기아 등)를 실제 개별 종목으로 분리 매핑
+                if (/삼전닉스|삼전\s*[·ㆍ,/]\s*닉스|만전자.*만닉스/.test(norm)) {
+                    if (!matchedStocks.includes('삼성전자')) matchedStocks.push('삼성전자');
+                    if (!matchedStocks.includes('SK하이닉스')) matchedStocks.push('SK하이닉스');
+                } else {
+                    if (/삼전|만전자/.test(norm) && !matchedStocks.includes('삼성전자')) matchedStocks.push('삼성전자');
+                    if (/닉스/.test(norm) && !matchedStocks.includes('SK하이닉스')) matchedStocks.push('SK하이닉스');
+                }
+
+                if (/현대기아|현대\s*[·ㆍ,/]\s*기아/.test(norm)) {
+                    if (!matchedStocks.includes('현대차')) matchedStocks.push('현대차');
+                    if (!matchedStocks.includes('기아')) matchedStocks.push('기아');
+                }
+
+                if (matchedStocks.length === 0) {
                     const quoteStockMatch = norm.match(/^["'“‘]([가-힣A-Za-z0-9]{2,12}),/);
-                    if (quoteStockMatch && !/반도체|뉴욕증시|코스피|비트코인|주가/.test(quoteStockMatch[1])) {
-                        matchedStock = quoteStockMatch[1];
+                    if (quoteStockMatch && !/반도체|뉴욕증시|코스피|코스닥|비트코인|주가|삼전닉스|삼전|닉스|현대기아|월가|연준|증시|특징주/.test(quoteStockMatch[1])) {
+                        matchedStocks.push(quoteStockMatch[1]);
                     }
                 }
-                if (!matchedStock && /삼전|삼성전자/.test(norm)) matchedStock = '삼성전자';
-                if (!matchedStock && /닉스|SK하이닉스/.test(norm)) matchedStock = 'SK하이닉스';
 
                 let tag = '';
                 let score = 0;
-                if (matchedStock && /(?:최대\s*매출|성장|증설|수주|반등|판가\s*인상|자사주|목표가|IBK|하나|키움|미래에셋|신한|iM)/.test(norm)) {
+                if (matchedStocks.length > 0 && /(?:최대\s*매출|성장|증설|수주|반등|판가\s*인상|자사주|목표가|IBK|하나|키움|미래에셋|신한|iM)/.test(norm)) {
                     tag = '🎯 종목호재';
                     score = 10;
                 } else if (/프리마켓|하락\s*출발|상승\s*출발|급락\s*여진|약세\s*전망|강세\s*전망/.test(norm)) {
@@ -1131,31 +1149,42 @@
                 } else if (/순환매|부품주|판가\s*인상|로봇|증설|실적\s*확대/.test(norm)) {
                     tag = '🔄 섹터·순환매';
                     score = 8;
-                } else if (matchedStock) {
+                } else if (matchedStocks.length > 0) {
                     tag = '📌 종목언급';
                     score = 7;
                 }
 
                 if (score > 0) {
-                    extracted.push({ title: norm, tag, stock: matchedStock, score });
+                    extracted.push({ title: norm, tag, stocks: matchedStocks, score });
                 }
             }
 
             return extracted.sort((a, b) => b.score - a.score).slice(0, 5);
         }
 
-        function addStockFromNews(stockName) {
-            const existing = getPicks().some(p => p.date === activeDateStr && p.name === stockName);
-            if (existing) {
-                const picks = getPicks().filter(p => !(p.date === activeDateStr && p.name === stockName));
+        function addStocksFromNews(stockList) {
+            const targets = Array.isArray(stockList) ? stockList : [stockList];
+            if (targets.length === 0) return;
+
+            const existingNames = new Set(getPicks().filter(p => p.date === activeDateStr).map(p => p.name));
+            const allAlreadyAdded = targets.every(st => existingNames.has(st));
+
+            if (allAlreadyAdded) {
+                const removeSet = new Set(targets);
+                const picks = getPicks().filter(p => !(p.date === activeDateStr && removeSet.has(p.name)));
                 savePicks(picks);
                 resetCopyQueue(true);
-                showToast(`'${stockName}' 담기가 취소되었습니다.`, '🗑️', false);
+                showToast(`'${targets.join(', ')}' 담기가 취소되었습니다.`, '🗑️', false);
                 return;
             }
-            if (addStockItem(stockName, '📰 해외시황 뉴스')) {
-                lastAddedBatch = { date: activeDateStr, names: [stockName] };
-                showToast(`'${stockName}' 뉴스 언급 종목을 담았습니다!`, '📰', true);
+
+            const addedNames = [];
+            targets.forEach(st => {
+                if (addStockItem(st, '📰 해외시황 뉴스')) addedNames.push(st);
+            });
+            if (addedNames.length > 0) {
+                lastAddedBatch = { date: activeDateStr, names: addedNames };
+                showToast(`'${addedNames.join(', ')}' 뉴스 언급 종목을 담았습니다!`, '📰', true);
             }
         }
 
@@ -1394,18 +1423,20 @@
                     <div class="text-[11px] font-black text-amber-950">📰 주요 뉴스 속 국내 시그널 (${newsSignals.length}건)</div>
                     <div class="space-y-1.5">
                         ${newsSignals.map(n => {
-                            const isNewsAdded = n.stock && existingNames.has(n.stock);
+                            const hasStocks = n.stocks && n.stocks.length > 0;
+                            const isNewsAdded = hasStocks && n.stocks.every(st => existingNames.has(st));
+                            const stocksJson = JSON.stringify(n.stocks || []).replace(/"/g, '&quot;');
                             return `
                             <div class="p-2 rounded-lg bg-white border border-amber-200/80 flex items-center justify-between gap-2">
                                 <div class="min-w-0 flex-1">
-                                    <div class="flex items-center gap-1 mb-0.5">
+                                    <div class="flex items-center gap-1 mb-0.5 flex-wrap">
                                         <span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 shrink-0">${escapeHtml(n.tag)}</span>
-                                        ${n.stock ? `<span class="text-[10px] font-black text-blue-700">${escapeHtml(n.stock)}</span>` : ''}
+                                        ${hasStocks ? `<span class="text-[10px] font-black text-blue-700">${n.stocks.map(escapeHtml).join(' · ')}</span>` : ''}
                                     </div>
                                     <div class="text-[11px] font-bold text-slate-800 leading-snug">${escapeHtml(n.title)}</div>
                                 </div>
-                                ${n.stock ? `
-                                    <button type="button" onclick="addStockFromNews('${escapeHtml(n.stock).replace(/'/g, "\\'")}')"
+                                ${hasStocks ? `
+                                    <button type="button" onclick="addStocksFromNews(${stocksJson})"
                                         class="px-2 py-1 rounded-lg text-[10px] font-extrabold shrink-0 whitespace-nowrap transition ${isNewsAdded ? 'bg-rose-50 text-rose-700 border border-rose-300' : 'bg-amber-600 active:bg-amber-700 text-white'}">
                                         ${isNewsAdded ? '✕ 취소' : '+ 담기'}
                                     </button>
