@@ -50,6 +50,10 @@
     <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-300 max-w-[92vw]">
         <span id="toastIcon">✅</span>
         <span id="toastMessage" class="truncate">처리되었습니다.</span>
+        <button type="button" id="toastUndoBtn" onclick="undoLastAddedStocks()"
+            class="hidden ml-1 px-2.5 py-0.5 rounded-full bg-rose-500 active:bg-rose-600 text-white text-[11px] font-black shrink-0 whitespace-nowrap">
+            ↩️ 담기취소
+        </button>
     </div>
 
     <!-- 메인 단일 컬럼 컨테이너 -->
@@ -256,43 +260,24 @@
                 <div class="flex items-center gap-1.5">
                     <input type="text" id="manualStockInput" placeholder="종목명 입력 (예: 삼성에스디에스)"
                         onkeydown="if(event.key==='Enter') addManualStock()"
-                        class="flex-1 px-3 py-2 text-xs sm:text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-blue-600">
-                    <select id="manualReasonSelect" class="px-2 py-2 text-xs font-extrabold bg-slate-50 border border-slate-300 rounded-xl text-slate-800">
+                        class="flex-1 min-w-0 px-2.5 py-2 text-xs sm:text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-blue-600">
+                    <select id="manualReasonSelect" class="px-1.5 py-2 text-xs font-extrabold bg-slate-50 border border-slate-300 rounded-xl text-slate-800 shrink-0">
                         <option value="📑 리포트">📑 리포트</option>
                         <option value="🌎 미국짝꿍">🌎 미국짝꿍</option>
                         <option value="🔥 수급특징">🔥 수급특징</option>
                         <option value="🔁 전일강세">🔁 전일강세</option>
                     </select>
                     <button type="button" onclick="addManualStock()"
-                        class="px-3.5 py-2 rounded-xl bg-slate-900 active:bg-slate-700 text-white text-xs sm:text-sm font-extrabold shrink-0">
+                        class="px-3 py-2 rounded-xl bg-slate-900 active:bg-slate-700 text-white text-xs sm:text-sm font-extrabold shrink-0 whitespace-nowrap">
                         담기
                     </button>
                 </div>
 
                 <!-- 원터치 섹터 짝꿍 담기 버튼 -->
                 <div>
-                    <div class="text-[11px] font-extrabold text-slate-500 mb-1.5">⚡ 섹터 강세 시 원터치 짝꿍 담기:</div>
-                    <div class="flex flex-wrap gap-1.5">
-                        <button type="button" onclick="addPartnerGroup(['삼성전자','SK하이닉스','한미반도체'], '🌎 반도체 강세 짝꿍')"
-                            class="px-2.5 py-1.5 rounded-lg bg-blue-50 active:bg-blue-100 border border-blue-200 text-blue-900 text-xs font-extrabold">
-                            💾 반도체 뜀
-                        </button>
-                        <button type="button" onclick="addPartnerGroup(['현대차','기아','HL만도'], '🚙 자동차·부품 강세 짝꿍')"
-                            class="px-2.5 py-1.5 rounded-lg bg-emerald-50 active:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-extrabold">
-                            🚙 자동차·부품 뜀
-                        </button>
-                        <button type="button" onclick="addPartnerGroup(['HD현대일렉트릭','효성중공업','LS ELECTRIC'], '⚡ 전력·유틸리티 짝꿍')"
-                            class="px-2.5 py-1.5 rounded-lg bg-amber-50 active:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-extrabold">
-                            ⚡ 전력설비 뜀
-                        </button>
-                        <button type="button" onclick="addPartnerGroup(['레인보우로보틱스','로보티즈','두산로보틱스'], '🤖 피지컬AI·로봇 짝꿍')"
-                            class="px-2.5 py-1.5 rounded-lg bg-purple-50 active:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-extrabold">
-                            🤖 로봇·AI 뜀
-                        </button>
-                        <button type="button" onclick="addPartnerGroup(['삼성에스디에스','안랩','지니언스'], '🛡️ 사이버보안 짝꿍')"
-                            class="px-2.5 py-1.5 rounded-lg bg-rose-50 active:bg-rose-100 border border-rose-200 text-rose-900 text-xs font-extrabold">
-                            🛡️ 보안주 뜀
-                        </button>
+                    <div class="text-[11px] font-extrabold text-slate-500 mb-1.5">⚡ 섹터 강세 시 원터치 짝꿍 담기 (다시 누르면 취소):</div>
+                    <div id="sectorPartnerButtonsContainer" class="flex flex-wrap gap-1.5">
+                        <!-- JS 렌더링 -->
                     </div>
                 </div>
             </div>
@@ -343,7 +328,7 @@
                         <input type="file" accept="image/*" class="hidden" onchange="handleCloseMarketImageUpload(event)">
                     </label>
                 </div>
-                <div id="preOcrStatus" class="hidden text-xs font-bold text-blue-800 bg-blue-50 px-3 py-2 rounded-xl border border-blue-200"></div>
+                <div id="preOcrStatus" class="hidden text-xs font-bold text-blue-800 bg-blue-50 px-3 py-2 rounded-xl border border-blue-200 leading-relaxed"></div>
 
                 <!-- 주말 휴장일 안내 대체 박스 -->
                 <div id="weekendCaptureNoticeBox" class="hidden p-3 rounded-xl bg-violet-50 border border-violet-200 text-xs font-bold text-violet-900 leading-relaxed">
@@ -360,6 +345,7 @@
                         <!-- JS 렌더링 -->
                     </div>
                 </details>
+
                 <!-- 📋 담긴 종목 리스트 (시그널별 다중 필터 바 + 개별 카드) -->
                 <details id="picksListDetails" class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden group/list">
                     <summary class="px-3 py-2 text-xs font-extrabold text-slate-800 cursor-pointer list-none flex items-center justify-between bg-slate-100 gap-2">
@@ -474,22 +460,30 @@
         const DEFAULT_SEED_DATA = {
             checks: {
                 "20261215": { "step_us": true, "step_report": true, "step_pre": true },
-                "20261216": { "step_us": true, "step_report": true, "step_pre": true }
+                "20261216": { "step_us": true, "step_report": true, "step_pre": true },
+                "20261217": { "step_us": true, "step_report": true, "step_pre": true }
             },
             picks: [
+                {"id":1797461401486,"date":"20261217","name":"한선엔지니어링","reason":"🔁 전일강세(3일차주의)","result":"pending","marketType":"KRX","krxRate":2.33,"preRate":2.33},
+                {"id":1797461399872,"date":"20261217","name":"HL만도","reason":"🔁 전일강세(3일차주의)","result":"pending","marketType":"KRX","krxRate":1.98,"preRate":1.98},
+                {"id":1797461407290,"date":"20261217","name":"ISC","reason":"🔁 전일강세(T+1)","result":"pending","marketType":"NXT","nxtRate":3.67,"krxRate":3.41,"preRate":3.41},
+                {"id":1797461405187,"date":"20261217","name":"한화오션","reason":"🔁 전일강세(T+1)","result":"pending","marketType":"NXT","nxtRate":2.90,"krxRate":2.89,"preRate":2.89},
+                {"id":1797461250915,"date":"20261217","name":"한미반도체","reason":"🌎 반도체 강세 짝꿍","result":"pending","marketType":"NXT","nxtRate":3.33,"krxRate":3.50,"preRate":3.50},
+                {"id":1797461249451,"date":"20261217","name":"SK하이닉스","reason":"🌎 반도체 강세 짝꿍","result":"pending","marketType":"NXT","nxtRate":5.36,"krxRate":7.82,"preRate":7.82},
+                {"id":1797461251494,"date":"20261217","name":"삼성전자","reason":"🌎 반도체 강세 짝꿍","result":"pending","marketType":"NXT","nxtRate":4.08,"krxRate":3.51,"preRate":3.51},
                 {"id":1797378197357,"date":"20261216","name":"한화오션","reason":"📑 리포트(수주)","result":"win","marketType":"NXT","nxtRate":-1.96,"preRate":-1.76,"krxRate":-1.76,"closePrice":51800,"closeRate":1.57,"afterPrice":52200,"afterRate":2.35,"afterStatus":"hold"},
                 {"id":1797378197730,"date":"20261216","name":"MH머트리얼즈","reason":"🏢 IR리포트(로봇)","result":"loss","marketType":"KRX","closePrice":5080,"closeRate":-6.45},
                 {"id":1797378196293,"date":"20261216","name":"ISC","reason":"📑 리포트(수혜)","result":"win","marketType":"NXT","krxRate":-3.12,"preRate":-3.12,"closePrice":114300,"closeRate":2.05,"afterPrice":114900,"afterStatus":"hold"},
                 {"id":1797375927778,"date":"20261216","name":"안랩","reason":"📰 해외시황 뉴스","result":"loss","marketType":"KRX","closePrice":245000,"closeRate":-10.91},
                 {"id":1797375924745,"date":"20261216","name":"삼성전자","reason":"📰 해외시황 뉴스","result":"win","marketType":"NXT","closePrice":174000,"closeRate":1.34,"afterPrice":174300,"afterStatus":"hold"},
-                {"id":1797348567037,"date":"20261216","name":"롯데이노베이트","reason":"🔁 전일강세(3일차주의)","result":"loss","marketType":"NXT","nxtRate":-1.24,"preRate":0.49,"krxRate":0.49,"closePrice":18870,"closeRate":-6.12},
+                {"id":1797348567037,"date":"20261216","name":"롯데이노베이트","reason":"🔁 전일강세(3일차주의)","result":"loss","marketType":"NXT","nxtRate":-1.24,"preRate":0.49,"krxRate":0.49,"closePrice":18870,"closeRate":-6.12,"afterRate":-5.87,"afterStatus":"fade"},
                 {"id":1797348570187,"date":"20261216","name":"선익시스템","reason":"🔁 전일강세(3일차주의)","result":"loss","marketType":"NXT","nxtRate":-1.05,"preRate":-1.57,"krxRate":-1.57,"closePrice":75600,"closeRate":-0.53,"afterPrice":75500},
-                {"id":1797348562218,"date":"20261216","name":"도우인시스","reason":"🔁 전일강세(3일차주의)","result":"loss","marketType":"NXT","nxtRate":-1.05,"preRate":-1.57,"krxRate":-1.57,"closePrice":17220,"closeRate":-1.77},
+                {"id":1797348562218,"date":"20261216","name":"도우인시스","reason":"🔁 전일강세(3일차주의)","result":"loss","marketType":"NXT","nxtRate":-1.05,"preRate":-1.57,"krxRate":-1.57,"closePrice":17220,"closeRate":-1.77,"afterRate":-1.54,"afterStatus":"hold"},
                 {"id":1797348570128,"date":"20261216","name":"LS에코에너지","reason":"🔁 전일강세(T+1)","result":"flat","marketType":"NXT","closePrice":40900,"closeRate":0},
-                {"id":1797348568479,"date":"20261216","name":"씨피시스템","reason":"🔁 전일강세(T+1)","result":"loss","marketType":"NXT","nxtRate":-2.08,"preRate":-4.16,"krxRate":-4.16,"closePrice":3095,"closeRate":-0.96,"afterPrice":3090},
+                {"id":1797348568479,"date":"20261216","name":"씨피시스템","reason":"🔁 전일강세(T+1)","result":"loss","marketType":"NXT","nxtRate":-2.08,"preRate":-4.16,"krxRate":-4.16,"closePrice":3095,"closeRate":-0.64,"afterPrice":3110,"afterRate":-0.48,"afterStatus":"hold"},
                 {"id":1797348564337,"date":"20261216","name":"HL만도","reason":"🔁 전일강세(T+1)","result":"win","marketType":"KRX","closePrice":40250,"closeRate":0.75},
-                {"id":1797348561156,"date":"20261216","name":"제닉","reason":"🔁 전일강세(3일차주의)","result":"loss","marketType":"KRX","closePrice":16650,"closeRate":-4.03,"afterPrice":16770,"afterRate":-3.34},
-                {"id":1797348564580,"date":"20261216","name":"한선엔지니어링","reason":"🔁 전일강세(T+1)","result":"loss","marketType":"KRX","krxRate":-0.17,"preRate":-0.17,"closePrice":11590,"closeRate":-0.77,"afterPrice":11650},
+                {"id":1797348561156,"date":"20261216","name":"제닉","reason":"🔁 전일강세(3일차주의)","result":"loss","marketType":"KRX","closePrice":16760,"closeRate":-3.4,"afterPrice":16710,"afterRate":-3.69,"afterStatus":"fade"},
+                {"id":1797348564580,"date":"20261216","name":"한선엔지니어링","reason":"🔁 전일강세(T+1)","result":"win","marketType":"KRX","krxRate":-0.17,"preRate":-0.17,"closePrice":11690,"closeRate":0.09,"afterPrice":11670,"afterRate":-0.09,"afterStatus":"hold"},
                 {"id":1797296405179,"date":"20261215","name":"NAVER","reason":"📑 리포트(성장)","result":"loss"},
                 {"id":1797296404010,"date":"20261215","name":"한선엔지니어링","reason":"📑 리포트(성장)","result":"win"},
                 {"id":1797296124998,"date":"20261215","name":"제닉","reason":"📑 리포트(성장)","result":"win"},
@@ -520,7 +514,8 @@
                 {"id":1796948997059,"date":"20261211","name":"피앤에스로보틱스","reason":"📑 리포트(성장)","result":"loss","marketType":"KRX"}
             ],
             memos: {
-                "20261211": "** 핵심 교훈 2가지! **\n1) 지수 급락일(필라델피아 반도체 -4% 이상)에는 반도체 짝꿍 매매 금지: 아무리 After가 +0.5% 올라도 정규장이 폭락했으면 시초가 갭하락을 피할 수 없다.\n2) 예상체결가가 전부 마이너스면 '현금 보유'가 최고 수익: 12개 모두 마이너스 출발한 날은 억지로 종목을 고르지 않고 쉬는 날이다. "
+                "20261211": "** 핵심 교훈 2가지! **\n1) 지수 급락일(필라델피아 반도체 -4% 이상)에는 반도체 짝꿍 매매 금지: 아무리 After가 +0.5% 올라도 정규장이 폭락했으면 시초가 갭하락을 피할 수 없다.\n2) 예상체결가가 전부 마이너스면 '현금 보유'가 최고 수익: 12개 모두 마이너스 출발한 날은 억지로 종목을 고르지 않고 쉬는 날이다. ",
+                "20261216": "1. 장전 마이너스여도 본장 양전 + 애프터 추가 상승(한화오션, ISC, 삼성전자)이 진짜 강세주다.\n2. T+1 이월은 1일차 상승주(HL만도) 중심, 2일 연속 오른 3일차 종목은 차익실현 주의.\n3. 증권사 리포트(IBK·유안타) > 한국IR협의회 / 실적·밸류 뉴스(삼성전자) > 인물·테마 뉴스(안랩 -10.9%)."
             }
         };
 
@@ -714,18 +709,41 @@
         }
 
         let toastTimer = null;
-        function showToast(msg, icon = '✅') {
+        let lastAddedBatch = null;
+
+        function showToast(msg, icon = '✅', allowUndo = false) {
             const banner = document.getElementById('toastBanner');
             const iconEl = document.getElementById('toastIcon');
             const msgEl = document.getElementById('toastMessage');
+            const undoBtn = document.getElementById('toastUndoBtn');
             if (!banner) return;
             if (iconEl) iconEl.textContent = icon;
             if (msgEl) msgEl.textContent = msg;
+            if (undoBtn) {
+                if (allowUndo && lastAddedBatch && lastAddedBatch.names.length > 0) {
+                    undoBtn.classList.remove('hidden');
+                } else {
+                    undoBtn.classList.add('hidden');
+                }
+            }
             banner.classList.remove('hidden');
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
                 banner.classList.add('hidden');
-            }, 2600);
+                if (undoBtn) undoBtn.classList.add('hidden');
+            }, allowUndo ? 4500 : 2600);
+        }
+
+        function undoLastAddedStocks() {
+            if (!lastAddedBatch || !lastAddedBatch.names || lastAddedBatch.names.length === 0) return;
+            const targetSet = new Set(lastAddedBatch.names);
+            const targetDate = lastAddedBatch.date;
+            const count = lastAddedBatch.names.length;
+            lastAddedBatch = null;
+            const picks = getPicks().filter(p => !(p.date === targetDate && targetSet.has(p.name)));
+            savePicks(picks);
+            resetCopyQueue(true);
+            showToast(`방금 담은 ${count}종목 담기가 취소되었습니다.`, '🗑️', false);
         }
 
         function copyTextToClipboard(text, successMsg = '복사되었습니다.') {
@@ -1127,17 +1145,41 @@
         }
 
         function addStockFromNews(stockName) {
+            const existing = getPicks().some(p => p.date === activeDateStr && p.name === stockName);
+            if (existing) {
+                const picks = getPicks().filter(p => !(p.date === activeDateStr && p.name === stockName));
+                savePicks(picks);
+                resetCopyQueue(true);
+                showToast(`'${stockName}' 담기가 취소되었습니다.`, '🗑️', false);
+                return;
+            }
             if (addStockItem(stockName, '📰 해외시황 뉴스')) {
-                showToast(`'${stockName}' 뉴스 언급 종목을 담았습니다!`, '📰');
-            } else {
-                showToast(`'${stockName}'은 이미 담겨 있습니다.`, 'ℹ️');
+                lastAddedBatch = { date: activeDateStr, names: [stockName] };
+                showToast(`'${stockName}' 뉴스 언급 종목을 담았습니다!`, '📰', true);
             }
         }
 
-        function scanNasdaqPaste() {
+        function renderPartnerToggleBtn(stockArray, reasonLabel, activeBtnClass) {
+            const existingNames = new Set(getPicks().filter(p => p.date === activeDateStr).map(p => p.name));
+            const allAdded = stockArray.length > 0 && stockArray.every(s => existingNames.has(s));
+            const stocksJson = JSON.stringify(stockArray).replace(/"/g, '&quot;');
+            const safeReason = escapeHtml(reasonLabel).replace(/'/g, "\\'");
+            if (allAdded) {
+                return `<button type="button" onclick="togglePartnerGroup(${stocksJson}, '${safeReason}')"
+                    class="px-2.5 py-1.5 rounded-lg bg-rose-50 active:bg-rose-100 text-rose-700 border border-rose-300 text-[11px] font-extrabold shrink-0 whitespace-nowrap transition">
+                    ✕ 짝꿍취소
+                </button>`;
+            }
+            return `<button type="button" onclick="togglePartnerGroup(${stocksJson}, '${safeReason}')"
+                class="px-2.5 py-1.5 rounded-lg ${activeBtnClass} text-white text-[11px] font-extrabold shrink-0 whitespace-nowrap shadow-sm transition">
+                + 짝꿍담기
+            </button>`;
+        }
+
+        function scanNasdaqPaste(silent = false) {
             const rawText = document.getElementById('nasdaqPasteInput').value.trim();
             if (!rawText) {
-                showToast('미국 증시 또는 AI시황 텍스트를 먼저 붙여넣으세요.', '⚠️');
+                if (!silent) showToast('미국 증시 또는 AI시황 텍스트를 먼저 붙여넣으세요.', '⚠️');
                 return;
             }
 
@@ -1147,6 +1189,19 @@
             const nasdaqMatch = rawText.match(/나스닥은?\s*(\d+\.\d+%)\s*(하락|상승)/);
             let isCrashDay = false;
 
+            const buildSoxPartnerActionHtml = (pctVal) => {
+                if (pctVal >= 1.5) {
+                    const reasonStr = `🌎 반도체지수(${pctVal > 0 ? '+' : ''}${pctVal.toFixed(2)}%) 강세 짝꿍`;
+                    return `<div class="mt-2 pt-2 border-t border-emerald-200/80 flex items-center justify-between gap-2">
+                        <div class="text-[11px] font-bold text-emerald-900 min-w-0">
+                            🇰🇷 짝꿍: <span class="font-black">삼성전자, SK하이닉스, 한미반도체</span>
+                        </div>
+                        ${renderPartnerToggleBtn(['삼성전자', 'SK하이닉스', '한미반도체'], reasonStr, 'bg-emerald-600 active:bg-emerald-700')}
+                    </div>`;
+                }
+                return '';
+            };
+
             if (soxMobileMatch) {
                 const diffStr = soxMobileMatch[1].replace(/\s+/g, '');
                 const isNeg = diffStr.startsWith('-');
@@ -1155,6 +1210,7 @@
                 indexAlertHtml = `<div class="p-2.5 rounded-xl border ${pctVal <= -2.5 ? 'bg-rose-50 border-rose-300 text-rose-950' : pctVal >= 1.5 ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-slate-50 border-slate-300 text-slate-900'} text-xs font-extrabold">
                     📊 필라델피아 반도체(SOX): <span class="${pctVal >= 0 ? 'text-rose-600' : 'text-blue-600'}">${pctVal > 0 ? '+' : ''}${pctVal.toFixed(2)}%</span>
                     ${isCrashDay ? '<div class="text-[11px] font-bold text-rose-700 mt-1">🚨 급락장 방어 모드 가동: +5% 이상 슈퍼 주도주 및 방어 테마만 선별합니다.</div>' : ''}
+                    ${buildSoxPartnerActionHtml(pctVal)}
                 </div>`;
             } else if (soxFallbackMatch) {
                 const snippet = rawText.slice(soxFallbackMatch.index, soxFallbackMatch.index + 90);
@@ -1164,6 +1220,7 @@
                 indexAlertHtml = `<div class="p-2.5 rounded-xl border ${pctVal <= -2.5 ? 'bg-rose-50 border-rose-300 text-rose-950' : pctVal >= 1.5 ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-slate-50 border-slate-300 text-slate-900'} text-xs font-extrabold">
                     📊 필라델피아 반도체(SOX): <span class="${pctVal >= 0 ? 'text-rose-600' : 'text-blue-600'}">${pctVal > 0 ? '+' : ''}${pctVal.toFixed(2)}%</span>
                     ${isCrashDay ? '<div class="text-[11px] font-bold text-rose-700 mt-1">🚨 급락장 방어 모드 가동: +5% 이상 슈퍼 주도주 및 방어 테마만 선별합니다.</div>' : ''}
+                    ${buildSoxPartnerActionHtml(pctVal)}
                 </div>`;
             } else if (nasdaqMatch) {
                 const isNeg = nasdaqMatch[2] === '하락';
@@ -1171,6 +1228,7 @@
                 if (pctVal <= -2.0) isCrashDay = true;
                 indexAlertHtml = `<div class="p-2.5 rounded-xl border bg-amber-50 border-amber-300 text-xs font-extrabold text-amber-950">
                     📊 뉴욕 증시(나스닥 ${pctVal > 0 ? '+' : ''}${pctVal.toFixed(2)}%): ${isNeg ? '약세 마감 ➔ 방어 섹터·HOT 테마 우선!' : '강세 마감 ➔ 기술주·짝꿍 공략 유리'}
+                    ${buildSoxPartnerActionHtml(pctVal)}
                 </div>`;
             }
 
@@ -1309,10 +1367,7 @@
                                 <div class="text-xs font-black text-slate-950">${escapeHtml(t.theme)} <span class="text-rose-600">${escapeHtml(t.pct)}</span></div>
                                 <div class="text-[11px] font-bold text-indigo-800 mt-0.5">짝꿍: ${t.kr.join(', ')}</div>
                             </div>
-                            <button type="button" onclick="addPartnerGroup(${JSON.stringify(t.kr).replace(/"/g, '&quot;')}, '🔥 美테마(${escapeHtml(t.theme)})')"
-                                class="px-2.5 py-1.5 rounded-lg bg-indigo-600 active:bg-indigo-700 text-white text-[11px] font-extrabold shrink-0">
-                                + 짝꿍담기
-                            </button>
+                            ${renderPartnerToggleBtn(t.kr, `🔥 美테마(${t.theme})`, 'bg-indigo-600 active:bg-indigo-700')}
                         </div>
                     `).join('')}
                 </div>`;
@@ -1327,20 +1382,20 @@
                                 <div class="text-xs font-black text-slate-950">${escapeHtml(m.name)} (${escapeHtml(m.ticker)}) <span class="text-rose-600">${escapeHtml(m.pct)}</span></div>
                                 <div class="text-[11px] font-bold text-blue-800 mt-0.5">한국 짝꿍: ${m.kr.join(', ')}</div>
                             </div>
-                            <button type="button" onclick="addPartnerGroup(${JSON.stringify(m.kr).replace(/"/g, '&quot;')}, '🌎 ${escapeHtml(m.name)} 강세 짝꿍')"
-                                class="px-2.5 py-1.5 rounded-lg bg-blue-600 active:bg-blue-700 text-white text-[11px] font-extrabold shrink-0">
-                                + 짝꿍담기
-                            </button>
+                            ${renderPartnerToggleBtn(m.kr, `🌎 ${m.name} 강세 짝꿍`, 'bg-blue-600 active:bg-blue-700')}
                         </div>
                     `).join('')}
                 </div>`;
             }
 
             if (newsSignals.length > 0) {
+                const existingNames = new Set(getPicks().filter(p => p.date === activeDateStr).map(p => p.name));
                 htmlOut += `<div class="p-2.5 rounded-xl border border-amber-200 bg-amber-50/60 space-y-1.5">
                     <div class="text-[11px] font-black text-amber-950">📰 주요 뉴스 속 국내 시그널 (${newsSignals.length}건)</div>
                     <div class="space-y-1.5">
-                        ${newsSignals.map(n => `
+                        ${newsSignals.map(n => {
+                            const isNewsAdded = n.stock && existingNames.has(n.stock);
+                            return `
                             <div class="p-2 rounded-lg bg-white border border-amber-200/80 flex items-center justify-between gap-2">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-1 mb-0.5">
@@ -1351,12 +1406,13 @@
                                 </div>
                                 ${n.stock ? `
                                     <button type="button" onclick="addStockFromNews('${escapeHtml(n.stock).replace(/'/g, "\\'")}')"
-                                        class="px-2 py-1 rounded-lg bg-amber-600 active:bg-amber-700 text-white text-[10px] font-extrabold shrink-0 whitespace-nowrap">
-                                        + 담기
+                                        class="px-2 py-1 rounded-lg text-[10px] font-extrabold shrink-0 whitespace-nowrap transition ${isNewsAdded ? 'bg-rose-50 text-rose-700 border border-rose-300' : 'bg-amber-600 active:bg-amber-700 text-white'}">
+                                        ${isNewsAdded ? '✕ 취소' : '+ 담기'}
                                     </button>
                                 ` : ''}
                             </div>
-                        `).join('')}
+                        `;
+                        }).join('')}
                     </div>
                 </div>`;
             }
@@ -1376,7 +1432,7 @@
                 rawText,
                 items: [...detectedThemes, ...topMovers]
             });
-            showToast('미국 시황·장막판힘·업종·뉴스 종합 분석 완료!', '🌎');
+            if (!silent) showToast('미국 시황·장막판힘·업종·뉴스 종합 분석 완료!', '🌎');
         }
 
         // ==========================================
@@ -1436,10 +1492,10 @@
             res.classList.add('hidden');
         }
 
-        function scanReportPaste() {
+        function scanReportPaste(silent = false) {
             const rawText = document.getElementById('reportPasteInput').value.trim();
             if (!rawText) {
-                showToast('네이버 증권 리서치 화면을 먼저 복사해 붙여넣으세요.', '⚠️');
+                if (!silent) showToast('네이버 증권 리서치 화면을 먼저 복사해 붙여넣으세요.', '⚠️');
                 return;
             }
 
@@ -1517,8 +1573,8 @@
                             <p class="text-[11px] font-medium text-slate-700 truncate mt-0.5">${escapeHtml(r.title)}</p>
                         </div>
                         <button type="button" onclick="addStockFromReport('${escapeHtml(r.stock).replace(/'/g, "\\'")}', '${escapeHtml(reasonLabel).replace(/'/g, "\\'")}')"
-                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shrink-0 transition ${isAdded ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-indigo-600 active:bg-indigo-700 text-white'}">
-                            ${isAdded ? '✓ 담김' : '+ 담기'}
+                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shrink-0 transition ${isAdded ? 'bg-rose-50 text-rose-700 border border-rose-300' : 'bg-indigo-600 active:bg-indigo-700 text-white'}">
+                            ${isAdded ? '✕ 담기취소' : '+ 담기'}
                         </button>
                     </div>
                 `;
@@ -1530,7 +1586,7 @@
                 rawText,
                 items: filteredReports
             });
-            showToast(`오늘자 핵심 리포트 ${filteredReports.length}건 추출 완료!`, '📑');
+            if (!silent) showToast(`오늘자 핵심 리포트 ${filteredReports.length}건 추출 완료!`, '📑');
         }
 
         function saveDailyScanLog(dateStr, type, payload) {
@@ -1564,6 +1620,10 @@
         function savePicks(picks) {
             localStorage.setItem(STORAGE_KEYS.PICKS, JSON.stringify(picks));
             renderPicks();
+            const usRes = document.getElementById('nasdaqScanResult');
+            if (usRes && !usRes.classList.contains('hidden')) scanNasdaqPaste(true);
+            const repRes = document.getElementById('reportScanResult');
+            if (repRes && !repRes.classList.contains('hidden')) scanReportPaste(true);
         }
 
         function addStockItem(name, reason) {
@@ -1591,9 +1651,11 @@
 
         function addManualStock() {
             const input = document.getElementById('manualStockInput');
+            const cleanName = input.value.trim();
             const reason = document.getElementById('manualReasonSelect').value;
-            if (addStockItem(input.value, reason)) {
-                showToast(`'${input.value.trim()}' 종목을 담았습니다.`);
+            if (addStockItem(cleanName, reason)) {
+                lastAddedBatch = { date: activeDateStr, names: [cleanName] };
+                showToast(`'${cleanName}' 종목을 담았습니다.`, '✅', true);
                 input.value = '';
             } else {
                 showToast('이미 담겨 있거나 올바른 종목명이 아닙니다.', '⚠️');
@@ -1601,24 +1663,74 @@
         }
 
         function addStockFromReport(name, reason) {
+            const existing = getPicks().some(p => p.date === activeDateStr && p.name === name);
+            if (existing) {
+                const picks = getPicks().filter(p => !(p.date === activeDateStr && p.name === name));
+                savePicks(picks);
+                resetCopyQueue(true);
+                showToast(`'${name}' 담기가 취소되었습니다.`, '🗑️', false);
+                return;
+            }
             if (addStockItem(name, reason)) {
-                showToast(`'${name}' 추가 완료!`, '📑');
-                scanReportPaste();
-            } else {
-                showToast(`'${name}'은 이미 담겨 있습니다.`, 'ℹ️');
+                lastAddedBatch = { date: activeDateStr, names: [name] };
+                showToast(`'${name}' 추가 완료!`, '📑', true);
+            }
+        }
+
+        const SECTOR_PARTNER_PRESETS = [
+            { label: '💾 반도체 뜀', stocks: ['삼성전자', 'SK하이닉스', '한미반도체'], reason: '🌎 반도체 강세 짝꿍', cls: 'bg-blue-50 active:bg-blue-100 border-blue-200 text-blue-900' },
+            { label: '🚙 자동차·부품 뜀', stocks: ['현대차', '기아', 'HL만도'], reason: '🚙 자동차·부품 강세 짝꿍', cls: 'bg-emerald-50 active:bg-emerald-100 border-emerald-200 text-emerald-900' },
+            { label: '⚡ 전력설비 뜀', stocks: ['HD현대일렉트릭', '효성중공업', 'LS ELECTRIC'], reason: '⚡ 전력·유틸리티 짝꿍', cls: 'bg-amber-50 active:bg-amber-100 border-amber-200 text-amber-900' },
+            { label: '🤖 로봇·AI 뜀', stocks: ['레인보우로보틱스', '로보티즈', '두산로보틱스'], reason: '🤖 피지컬AI·로봇 짝꿍', cls: 'bg-purple-50 active:bg-purple-100 border-purple-200 text-purple-900' },
+            { label: '🛡️ 보안주 뜀', stocks: ['삼성에스디에스', '안랩', '지니언스'], reason: '🛡️ 사이버보안 짝꿍', cls: 'bg-rose-50 active:bg-rose-100 border-rose-200 text-rose-900' }
+        ];
+
+        function renderSectorPartnerButtons() {
+            const container = document.getElementById('sectorPartnerButtonsContainer');
+            if (!container) return;
+            const existingNames = new Set(getPicks().filter(p => p.date === activeDateStr).map(p => p.name));
+            container.innerHTML = SECTOR_PARTNER_PRESETS.map(preset => {
+                const allAdded = preset.stocks.every(s => existingNames.has(s));
+                const stocksJson = JSON.stringify(preset.stocks).replace(/"/g, '&quot;');
+                const safeReason = escapeHtml(preset.reason).replace(/'/g, "\\'");
+                if (allAdded) {
+                    return `<button type="button" onclick="togglePartnerGroup(${stocksJson}, '${safeReason}')"
+                        class="px-2.5 py-1.5 rounded-lg bg-rose-50 active:bg-rose-100 border border-rose-300 text-rose-700 text-xs font-extrabold transition">
+                        ✕ ${escapeHtml(preset.label)} (취소)
+                    </button>`;
+                }
+                return `<button type="button" onclick="togglePartnerGroup(${stocksJson}, '${safeReason}')"
+                    class="px-2.5 py-1.5 rounded-lg border ${preset.cls} text-xs font-extrabold transition">
+                    ${escapeHtml(preset.label)}
+                </button>`;
+            }).join('');
+        }
+
+        function togglePartnerGroup(stockArray, reasonLabel) {
+            const existingNames = new Set(getPicks().filter(p => p.date === activeDateStr).map(p => p.name));
+            const allAdded = stockArray.length > 0 && stockArray.every(s => existingNames.has(s));
+
+            if (allAdded) {
+                const removeSet = new Set(stockArray);
+                const picks = getPicks().filter(p => !(p.date === activeDateStr && removeSet.has(p.name)));
+                savePicks(picks);
+                resetCopyQueue(true);
+                showToast(`짝꿍 종목 ${stockArray.length}개 담기가 취소되었습니다.`, '🗑️', false);
+                return;
+            }
+
+            const addedNames = [];
+            stockArray.forEach(s => {
+                if (addStockItem(s, reasonLabel)) addedNames.push(s);
+            });
+            if (addedNames.length > 0) {
+                lastAddedBatch = { date: activeDateStr, names: addedNames };
+                showToast(`${addedNames.length}개 짝꿍 종목이 추가되었습니다.`, '⚡', true);
             }
         }
 
         function addPartnerGroup(stockArray, reasonLabel) {
-            let addedCount = 0;
-            stockArray.forEach(s => {
-                if (addStockItem(s, reasonLabel)) addedCount++;
-            });
-            if (addedCount > 0) {
-                showToast(`${addedCount}개 짝꿍 종목이 추가되었습니다.`, '⚡');
-            } else {
-                showToast('해당 짝꿍 종목들이 이미 모두 담겨 있습니다.', 'ℹ️');
-            }
+            togglePartnerGroup(stockArray, reasonLabel);
         }
 
         function resetCopyQueue(silent = false) {
@@ -1711,21 +1823,25 @@
             const prevDate = getPreviousRecordedDate(allPicks, activeDateStr);
             if (!prevDate) return;
             const prevWinners = allPicks.filter(p => p.date === prevDate && p.result === 'win');
-            let count = 0;
+            const addedNames = [];
             prevWinners.forEach(w => {
                 const prevStreak = getConsecutiveWinDays(allPicks, w.name, prevDate);
                 if (onlyFirstDay && prevStreak >= 2) return;
                 const reasonLabel = prevStreak >= 2
                     ? `🔁 전일강세(${prevStreak + 1}일차주의)`
                     : '🔁 전일강세(T+1)';
-                if (addStockItem(w.name, reasonLabel)) count++;
+                if (addStockItem(w.name, reasonLabel)) addedNames.push(w.name);
             });
-            showToast(
-                count > 0
-                    ? `${onlyFirstDay ? '1일차 상승주' : '전일 상승 종목'} ${count}개 이월 완료!`
-                    : '조건에 맞는 새 이월 종목이 없습니다.',
-                '🔁'
-            );
+            if (addedNames.length > 0) {
+                lastAddedBatch = { date: activeDateStr, names: addedNames };
+                showToast(
+                    `${onlyFirstDay ? '1일차 상승주' : '전일 상승 종목'} ${addedNames.length}개 이월 완료!`,
+                    '🔁',
+                    true
+                );
+            } else {
+                showToast('조건에 맞는 새 이월 종목이 없습니다.', 'ℹ️');
+            }
         }
 
         // ==========================================
@@ -1740,14 +1856,17 @@
             const b = normalizeStockKey(stockName);
             if (!a || !b) return false;
             if (a.includes(b)) return true;
-            const normConf = s => s.replace(/[1il]/g, 'i').replace(/[0o]/g, 'o');
+            const normConf = s => s
+                .replace(/[1il|!]/g, 'i')
+                .replace(/[0o]/g, 'o')
+                .replace(/[58]/g, 's');
             if (normConf(a).includes(normConf(b))) return true;
             if (b.length >= 3 && a.length >= b.length - 1) {
                 let hits = 0;
                 for (const ch of b) {
                     if (a.includes(ch)) hits++;
                 }
-                if (hits / b.length >= 0.75 && Math.abs(a.length - b.length) <= 2) return true;
+                if (hits / b.length >= 0.66 && Math.abs(a.length - b.length) <= 2) return true;
             }
             return false;
         }
@@ -1810,6 +1929,7 @@
         }
 
         function extractWordsFromTesseractData(data) {
+            if (!data) return [];
             if (Array.isArray(data.words) && data.words.length > 0) return data.words;
             if (Array.isArray(data.lines) && data.lines.length > 0) {
                 const collected = [];
@@ -1818,29 +1938,61 @@
                 });
                 if (collected.length > 0) return collected;
             }
+            if (Array.isArray(data.blocks) && data.blocks.length > 0) {
+                const collected = [];
+                data.blocks.forEach(b => {
+                    (b.paragraphs || []).forEach(p => {
+                        (p.lines || []).forEach(l => {
+                            if (Array.isArray(l.words)) collected.push(...l.words);
+                        });
+                    });
+                });
+                if (collected.length > 0) return collected;
+            }
+            if (typeof data.tsv === 'string' && data.tsv.trim()) {
+                const collected = [];
+                const tsvLines = data.tsv.split(/\r?\n/);
+                for (let i = 1; i < tsvLines.length; i++) {
+                    const cols = tsvLines[i].split('\t');
+                    if (cols.length >= 12 && cols[0] === '5' && cols[11] && cols[11].trim()) {
+                        const left = parseInt(cols[6], 10);
+                        const top = parseInt(cols[7], 10);
+                        const width = parseInt(cols[8], 10);
+                        const height = parseInt(cols[9], 10);
+                        if (!isNaN(left) && !isNaN(top) && width > 0 && height > 0) {
+                            collected.push({
+                                text: cols[11].trim(),
+                                bbox: { x0: left, y0: top, x1: left + width, y1: top + height }
+                            });
+                        }
+                    }
+                }
+                if (collected.length > 0) return collected;
+            }
             return [];
         }
 
-        // 영웅문S# 관심종목 표(15:30 마감 · 15:40~20:00 NXT 애프터 공용) 정밀 행/열/색상 파서
-        async function parseInterestTableFromImage(file, dayPicks) {
+        // 영웅문S# 관심종목 표(08:30 NXT · 08:55 KRX · 15:30 마감 · NXT 애프터 공용) 정밀 행/열/색상 파서
+        async function parseInterestTableFromImage(file, dayPicks, isCloseMode = false) {
             const { origCanvas, origCtx, ocrCanvas, scale } = await loadDualCanvasesForTableOcr(file);
-            const { data } = await Tesseract.recognize(ocrCanvas, 'kor+eng');
+            // Tesseract.js v5: blocks & tsv 출력을 명시 활성화해 단어별 정확한 좌표 확보
+            const { data } = await Tesseract.recognize(ocrCanvas, 'kor+eng', {}, { blocks: true, text: true, tsv: true });
             const words = extractWordsFromTesseractData(data).filter(w => w && w.text && w.text.trim() && w.bbox);
             const ocrW = ocrCanvas.width;
             const ocrH = ocrCanvas.height;
             const parsedList = [];
 
             if (words.length > 0) {
-                // 1) 좌측 종목명 열(0~42%)의 단어들을 행(Y좌표) 단위로 묶기
+                // 1) 좌측 종목명 열(0~34%, 우측 메모 아이콘 제외)의 단어들을 행(Y좌표) 단위로 묶기
                 const leftWords = words
-                    .filter(w => ((w.bbox.x0 + w.bbox.x1) / 2) < ocrW * 0.42 && w.bbox.x0 < ocrW * 0.36)
+                    .filter(w => ((w.bbox.x0 + w.bbox.x1) / 2) < ocrW * 0.34 && w.bbox.x0 < ocrW * 0.30)
                     .sort((a, b) => a.bbox.y0 - b.bbox.y0 || a.bbox.x0 - b.bbox.x0);
 
                 const clusters = [];
                 leftWords.forEach(w => {
                     const cy = (w.bbox.y0 + w.bbox.y1) / 2;
                     const last = clusters[clusters.length - 1];
-                    if (last && Math.abs(cy - last.cy) <= ocrH * 0.016) {
+                    if (last && Math.abs(cy - last.cy) <= ocrH * 0.022) {
                         last.text += w.text.trim();
                         last.y0 = Math.min(last.y0, w.bbox.y0);
                         last.y1 = Math.max(last.y1, w.bbox.y1);
@@ -1855,9 +2007,16 @@
                     }
                 });
 
-                // 매칭되지 않은 타 종목 행 헤더까지 포함해 전체 행 경계선 산출 (인접 행 가격 침범 원천 차단)
+                // 2줄째 배지([신], [증], [경], [코], NXT거래가능) 클러스터는 제외하고 실제 종목명 행 헤더만 추출
+                const isBadgeOnlyCluster = (txt) => {
+                    const clean = normalizeStockKey(txt);
+                    if (!clean || clean.length < 2) return true;
+                    return /^(?:신|증|경|코|관리|정지)?(?:nxt|거래가능|nxt거래가능)+$/.test(clean)
+                        || /^(?:종목명|현재가|체결가|등락|대비|거래량|체결수량)$/.test(clean);
+                };
+
                 const allRowHeaders = clusters
-                    .filter(c => !/NXT거래가능|종목명|현재가/.test(c.text) && c.text.length >= 2)
+                    .filter(c => !isBadgeOnlyCluster(c.text))
                     .sort((a, b) => a.y0 - b.y0);
 
                 const matchedRows = [];
@@ -1871,18 +2030,18 @@
                 const gaps = [];
                 for (let i = 1; i < allRowHeaders.length; i++) {
                     const g = allRowHeaders[i].y0 - allRowHeaders[i - 1].y0;
-                    if (g > ocrH * 0.035 && g < ocrH * 0.16) gaps.push(g);
+                    if (g > ocrH * 0.04 && g < ocrH * 0.22) gaps.push(g);
                 }
                 gaps.sort((a, b) => a - b);
                 const estRowH = gaps.length > 0
                     ? gaps[Math.floor(gaps.length / 2)]
-                    : Math.max(ocrH * 0.072, 60);
+                    : Math.max(ocrH * 0.085, 70);
 
                 matchedRows.forEach((entry) => {
                     const { pick: p, cluster: c } = entry;
                     const headerIdx = allRowHeaders.indexOf(c);
-                    let bandTop = c.y0 - estRowH * 0.22;
-                    let bandBottom = c.y0 + estRowH * 0.78;
+                    let bandTop = c.y0 - estRowH * 0.25;
+                    let bandBottom = c.y0 + estRowH * 0.85;
                     if (headerIdx > 0) {
                         const prevY = allRowHeaders[headerIdx - 1].y0;
                         bandTop = Math.max(bandTop, (prevY + c.y0) / 2 + 2);
@@ -1902,7 +2061,7 @@
                     const rowFullText = rowWords.map(w => w.text).join(' ');
                     const hasNxtBadge = /NXT/i.test(rowFullText);
 
-                    // 2) 현재가 열 탐색 (x중심 34% ~ 62%, 종목명 중심 Y좌표와 가장 가까운 숫자 우선)
+                    // 2) 현재가·체결가 열 탐색 (x중심 34% ~ 62%, 종목명 중심 Y좌표와 가장 가까운 숫자 우선)
                     let price = undefined;
                     let priceWord = null;
                     const priceCandidates = rowWords
@@ -1927,13 +2086,13 @@
                         }
                     }
 
-                    // 3) 등락률(%) 열 탐색 (x중심 54% ~ 85%, 상단 등락률 줄 Y좌표 근접 우선)
+                    // 3) 등락률(%) 열 탐색 (x중심 54% ~ 85%, 소수점 콤마 오인식 포함)
                     let rate = undefined;
                     let rateWord = null;
                     const rateCandidates = rowWords
                         .filter(w => {
                             const wcx = (w.bbox.x0 + w.bbox.x1) / 2;
-                            return wcx >= ocrW * 0.54 && wcx <= ocrW * 0.85 && /[+-]?\d+\.\d+/.test(w.text);
+                            return wcx >= ocrW * 0.54 && wcx <= ocrW * 0.85 && /[+-]?\d+[.,]\d+/.test(w.text);
                         })
                         .sort((a, b) => {
                             const da = Math.abs(((a.bbox.y0 + a.bbox.y1) / 2) - c.cy);
@@ -1942,8 +2101,8 @@
                         });
                     if (rateCandidates.length > 0) {
                         rateWord = rateCandidates.find(w => w.text.includes('%')) || rateCandidates[0];
-                        const m = rateWord.text.match(/([+-]?\d+\.\d+)/);
-                        if (m) rate = parseFloat(m[1]);
+                        const m = rateWord.text.match(/([+-]?\d+[.,]\d+)/);
+                        if (m) rate = parseFloat(m[1].replace(',', '.'));
                     }
 
                     // 4) 원본 픽셀 색상(빨강/파랑/검정)으로 부호 및 보합(0%) 정밀 보정
@@ -1955,7 +2114,8 @@
                         if (effectiveColor === 'blue') rate = -Math.abs(rate);
                         else if (effectiveColor === 'red') rate = Math.abs(rate);
                         else if (rateWord && rateWord.text.includes('-')) rate = -Math.abs(rate);
-                    } else if (price !== undefined && priceColor === 'neutral') {
+                    } else if (isCloseMode && price !== undefined && priceColor === 'neutral') {
+                        // 15:30 마감 화면에서 등락 칸이 비어 있고 검정색 가격이면 보합(0.00%)
                         rate = 0;
                     }
 
@@ -1972,9 +2132,9 @@
                     const idx = lines.findIndex(line => fuzzyStockMatch(line, p.name));
                     if (idx !== -1) {
                         const chunk = lines.slice(idx, idx + 3).join(' ');
-                        const pctMatch = chunk.match(/([+-]?\d+\.\d+)\s*%/);
+                        const pctMatch = chunk.match(/([+-]?\d+[.,]\d+)\s*%/);
                         if (pctMatch) {
-                            const rate = parseFloat(pctMatch[1]);
+                            const rate = parseFloat(pctMatch[1].replace(',', '.'));
                             if (!isNaN(rate)) {
                                 parsedList.push({ pick: p, price: undefined, rate, hasNxtBadge: /NXT/i.test(chunk) });
                             }
@@ -1997,7 +2157,7 @@
             try {
                 const picks = getPicks();
                 const dayPicks = picks.filter(p => p.date === activeDateStr);
-                const parsedList = await parseInterestTableFromImage(file, dayPicks);
+                const parsedList = await parseInterestTableFromImage(file, dayPicks, true);
                 let updatedCount = 0;
                 let winCnt = 0, flatCnt = 0, lossCnt = 0;
 
@@ -2043,7 +2203,7 @@
             try {
                 const picks = getPicks();
                 const dayPicks = picks.filter(p => p.date === activeDateStr);
-                const parsedList = await parseInterestTableFromImage(file, dayPicks);
+                const parsedList = await parseInterestTableFromImage(file, dayPicks, false);
 
                 // NXT 표시가 있거나 NXT 가능 종목을 우선 반영 (없으면 전체 매칭 종목 반영)
                 const hasAnyNxtRow = parsedList.some(item => item.hasNxtBadge || item.pick.marketType === 'NXT');
@@ -2113,42 +2273,35 @@
             if (!file) return;
             const statusEl = document.getElementById('preOcrStatus');
             statusEl.classList.remove('hidden');
-            statusEl.textContent = `⏳ ${marketType} 화면에서 종목별 등락률(%)을 분석 중...`;
+            statusEl.textContent = `⏳ ${marketType} 캡처에서 행/열 좌표와 색상으로 등락률(%)을 정밀 분석 중...`;
 
             try {
-                const { data: { text } } = await Tesseract.recognize(file, 'kor+eng');
-                const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
                 const picks = getPicks();
-                let updatedCount = 0;
+                const dayPicks = picks.filter(p => p.date === activeDateStr);
+                const parsedList = await parseInterestTableFromImage(file, dayPicks, false);
+                const updatedSummaries = [];
 
-                picks.forEach(p => {
-                    if (p.date !== activeDateStr) return;
-                    const idx = lines.findIndex(line => line.replace(/\s+/g, '').includes(p.name.replace(/\s+/g, '')));
-                    if (idx !== -1) {
-                        const windowLines = lines.slice(idx, idx + 5).join(' ');
-                        if (marketType === 'NXT' && !windowLines.includes('NXT')) return;
-                        const pctMatch = windowLines.match(/([+-]?\d+\.\d+)\s*%/);
-                        if (pctMatch) {
-                            const rate = parseFloat(pctMatch[1]);
-                            if (!isNaN(rate)) {
-                                if (marketType === 'NXT') {
-                                    p.nxtRate = rate;
-                                    p.marketType = 'NXT';
-                                } else {
-                                    p.krxRate = rate;
-                                    if (!p.marketType) p.marketType = 'KRX';
-                                }
-                                p.preRate = rate;
-                                updatedCount++;
-                            }
-                        }
+                parsedList.forEach(({ pick: p, rate, hasNxtBadge }) => {
+                    if (typeof rate !== 'number' || isNaN(rate)) return;
+                    if (marketType === 'NXT') {
+                        if (!hasNxtBadge && p.marketType !== 'NXT') return;
+                        p.nxtRate = rate;
+                        p.marketType = 'NXT';
+                    } else {
+                        p.krxRate = rate;
+                        if (hasNxtBadge) p.marketType = 'NXT';
+                        else if (!p.marketType) p.marketType = 'KRX';
                     }
+                    p.preRate = p.krxRate !== undefined ? p.krxRate : p.nxtRate;
+                    updatedSummaries.push(`${p.name} ${rate > 0 ? '+' : ''}${rate.toFixed(2)}%`);
                 });
 
                 savePicks(picks);
-                statusEl.textContent = `✅ ${marketType} 캡처 분석 완료: ${updatedCount}개 종목 등락률 반영됨`;
-                showToast(`${marketType} 등락률 ${updatedCount}종목 반영 완료!`, '📸');
+                const detailText = updatedSummaries.length > 0 ? `: ${updatedSummaries.join(', ')}` : '';
+                statusEl.textContent = `✅ ${marketType} 캡처 반영 (${updatedSummaries.length}/${dayPicks.length}종목)${detailText}`;
+                showToast(`${marketType} 등락률 ${updatedSummaries.length}종목 반영 완료!`, '📸');
             } catch (err) {
+                console.error(err);
                 statusEl.textContent = '⚠️ 이미지 인식 중 오류가 발생했습니다.';
             }
             event.target.value = '';
@@ -2462,6 +2615,7 @@
             const allPicks = getPicks();
             const targetDate = activeDateStr || getTodayStr();
             const dayAllPicks = allPicks.filter(p => p.date === targetDate);
+            renderSectorPartnerButtons();
             renderSignalFilterBar(dayAllPicks);
             const filteredPicks = activeSignalFilter === 'all'
                 ? dayAllPicks
