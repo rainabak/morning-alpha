@@ -1892,6 +1892,7 @@
                 .replace(/[0o]/g, 'o')
                 .replace(/[58]/g, 's');
             if (normConf(a).includes(normConf(b))) return true;
+            if (/^(?:sk|lg|hd|ls|cj|nh|kb|db)/.test(b) && b.length >= 5 && a.includes(b.slice(2))) return true;
             if (b.length >= 3 && a.length >= b.length - 1) {
                 let hits = 0;
                 for (const ch of b) {
@@ -1900,6 +1901,51 @@
                 if (hits / b.length >= 0.66 && Math.abs(a.length - b.length) <= 2) return true;
             }
             return false;
+        }
+
+        async function runOcrWithBlocks(canvas) {
+            if (typeof Tesseract.createWorker === 'function') {
+                let worker = null;
+                try {
+                    worker = await Tesseract.createWorker('kor+eng');
+                    const ret = await worker.recognize(canvas, {}, { blocks: true, text: true, tsv: true });
+                    return ret.data;
+                } catch (e) {
+                    console.warn('createWorker fallback to recognize:', e);
+                } finally {
+                    if (worker) {
+                        try { await worker.terminate(); } catch (e) {}
+                    }
+                }
+            }
+            const ret = await Tesseract.recognize(canvas, 'kor+eng');
+            return ret.data;
+        }
+
+        async function ocrSingleRateCell(ocrCanvas, box) {
+            const sx = Math.max(0, Math.floor(box.x0));
+            const sy = Math.max(0, Math.floor(box.y0));
+            const sw = Math.min(ocrCanvas.width - sx, Math.ceil(box.x1 - box.x0));
+            const sh = Math.min(ocrCanvas.height - sy, Math.ceil(box.y1 - box.y0));
+            if (sw <= 10 || sh <= 10) return undefined;
+
+            const cellCanvas = document.createElement('canvas');
+            cellCanvas.width = Math.round(sw * 1.5);
+            cellCanvas.height = Math.round(sh * 1.5);
+            const ctx = cellCanvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, cellCanvas.width, cellCanvas.height);
+            ctx.drawImage(ocrCanvas, sx, sy, sw, sh, 0, 0, cellCanvas.width, cellCanvas.height);
+
+            try {
+                const { data } = await Tesseract.recognize(cellCanvas, 'eng');
+                const txt = (data && data.text ? data.text : '').replace(/\s+/g, '');
+                const m = txt.match(/([+-]?\d+[.,]\d{1,2})/);
+                if (m) return parseFloat(m[1].replace(',', '.'));
+                const noDot = txt.match(/^([+-]?\d{3,4})%$/);
+                if (noDot) return parseInt(noDot[1], 10) / 100;
+            } catch (e) {}
+            return undefined;
         }
 
         async function loadDualCanvasesForTableOcr(file) {
@@ -1913,13 +1959,24 @@
                     const origCtx = origCanvas.getContext('2d', { willReadFrequently: true });
                     origCtx.drawImage(img, 0, 0);
 
-                    const scale = img.width < 1100 ? 1.8 : 1.3;
+                    const scale = Math.max(1.5, Math.min(2.4, 1800 / img.width));
                     const ocrCanvas = document.createElement('canvas');
                     ocrCanvas.width = Math.round(img.width * scale);
                     ocrCanvas.height = Math.round(img.height * scale);
                     const ocrCtx = ocrCanvas.getContext('2d');
-                    ocrCtx.filter = 'contrast(1.2) grayscale(1)';
                     ocrCtx.drawImage(img, 0, 0, ocrCanvas.width, ocrCanvas.height);
+
+                    // 빨강·파랑 얇은 숫자도 검정색처럼 선명하게 읽히도록 최소 RGB 채널 기반 대비 강화
+                    const imgData = ocrCtx.getImageData(0, 0, ocrCanvas.width, ocrCanvas.height);
+                    const px = imgData.data;
+                    for (let i = 0; i < px.length; i += 4) {
+                        const minCh = Math.min(px[i], px[i + 1], px[i + 2]);
+                        const boosted = minCh > 225 ? 255 : Math.max(0, Math.round((minCh - 55) * 1.55));
+                        px[i] = boosted;
+                        px[i + 1] = boosted;
+                        px[i + 2] = boosted;
+                    }
+                    ocrCtx.putImageData(imgData, 0, 0);
 
                     URL.revokeObjectURL(url);
                     resolve({ origCanvas, origCtx, ocrCanvas, scale });
@@ -1950,12 +2007,12 @@
             for (let i = 0; i < data.length; i += 4) {
                 const r = data[i], g = data[i + 1], b = data[i + 2];
                 const spread = Math.max(r, g, b) - Math.min(r, g, b);
-                if (spread < 28) continue;
-                if (r > b + 35 && r > g + 18) redCount++;
-                else if (b > r + 35 && b > g + 8) blueCount++;
+                if (spread < 26) continue;
+                if (r > b + 32 && r > g + 16) redCount++;
+                else if (b > r + 32 && b > g + 8) blueCount++;
             }
-            if (redCount >= 5 && redCount > blueCount * 1.4) return 'red';
-            if (blueCount >= 5 && blueCount > redCount * 1.4) return 'blue';
+            if (redCount >= 2 && redCount > blueCount * 1.3) return 'red';
+            if (blueCount >= 2 && blueCount > redCount * 1.3) return 'blue';
             return 'neutral';
         }
 
@@ -2006,24 +2063,30 @@
         // 영웅문S# 관심종목 표(08:30 NXT · 08:55 KRX · 15:30 마감 · NXT 애프터 공용) 정밀 행/열/색상 파서
         async function parseInterestTableFromImage(file, dayPicks, isCloseMode = false) {
             const { origCanvas, origCtx, ocrCanvas, scale } = await loadDualCanvasesForTableOcr(file);
-            // Tesseract.js v5: blocks & tsv 출력을 명시 활성화해 단어별 정확한 좌표 확보
-            const { data } = await Tesseract.recognize(ocrCanvas, 'kor+eng', {}, { blocks: true, text: true, tsv: true });
+            const data = await runOcrWithBlocks(ocrCanvas);
             const words = extractWordsFromTesseractData(data).filter(w => w && w.text && w.text.trim() && w.bbox);
             const ocrW = ocrCanvas.width;
             const ocrH = ocrCanvas.height;
             const parsedList = [];
+            let detectedHeaderNames = [];
 
             if (words.length > 0) {
-                // 1) 좌측 종목명 열(0~34%, 우측 메모 아이콘 제외)의 단어들을 행(Y좌표) 단위로 묶기
+                // 표 헤더('종목명', '체결가', '현재가', '등락') Y좌표를 찾아 상단 툴바('공부 (14)' 등) 제외
+                const tableHeaderWords = words.filter(w => /^(?:종목명|체결가|현재가|등락|거래량|체결수량)/.test(w.text.trim()));
+                const tableStartY = tableHeaderWords.length > 0
+                    ? Math.max(...tableHeaderWords.map(w => w.bbox.y1))
+                    : 0;
+
+                // 1) 좌측 종목명 열(0~36%, 우측 메모 아이콘 제외)의 단어들을 행(Y좌표) 단위로 묶기
                 const leftWords = words
-                    .filter(w => ((w.bbox.x0 + w.bbox.x1) / 2) < ocrW * 0.34 && w.bbox.x0 < ocrW * 0.30)
+                    .filter(w => w.bbox.y0 >= tableStartY && ((w.bbox.x0 + w.bbox.x1) / 2) < ocrW * 0.36 && w.bbox.x0 < ocrW * 0.31)
                     .sort((a, b) => a.bbox.y0 - b.bbox.y0 || a.bbox.x0 - b.bbox.x0);
 
                 const clusters = [];
                 leftWords.forEach(w => {
                     const cy = (w.bbox.y0 + w.bbox.y1) / 2;
                     const last = clusters[clusters.length - 1];
-                    if (last && Math.abs(cy - last.cy) <= ocrH * 0.022) {
+                    if (last && Math.abs(cy - last.cy) <= ocrH * 0.025) {
                         last.text += w.text.trim();
                         last.y0 = Math.min(last.y0, w.bbox.y0);
                         last.y1 = Math.max(last.y1, w.bbox.y1);
@@ -2050,6 +2113,8 @@
                     .filter(c => !isBadgeOnlyCluster(c.text))
                     .sort((a, b) => a.y0 - b.y0);
 
+                detectedHeaderNames = allRowHeaders.map(c => c.text);
+
                 const matchedRows = [];
                 dayPicks.forEach(p => {
                     const hit = allRowHeaders.find(c => fuzzyStockMatch(c.text, p.name));
@@ -2061,25 +2126,29 @@
                 const gaps = [];
                 for (let i = 1; i < allRowHeaders.length; i++) {
                     const g = allRowHeaders[i].y0 - allRowHeaders[i - 1].y0;
-                    if (g > ocrH * 0.04 && g < ocrH * 0.22) gaps.push(g);
+                    if (g > ocrH * 0.03 && g < ocrH * 0.45) gaps.push(g);
                 }
                 gaps.sort((a, b) => a - b);
                 const estRowH = gaps.length > 0
                     ? gaps[Math.floor(gaps.length / 2)]
-                    : Math.max(ocrH * 0.085, 70);
+                    : Math.max(ocrH * 0.14, 80);
 
-                matchedRows.forEach((entry) => {
+                for (const entry of matchedRows) {
                     const { pick: p, cluster: c } = entry;
                     const headerIdx = allRowHeaders.indexOf(c);
-                    let bandTop = c.y0 - estRowH * 0.25;
-                    let bandBottom = c.y0 + estRowH * 0.85;
+                    // 종목명 텍스트는 행 상단(~20%)에 위치하므로, 행 전체 영역(하단 NXT거래가능 포함)은 nextY 직전(-0.18*estRowH)까지 포함
+                    let bandTop = Math.max(tableStartY, c.y0 - estRowH * 0.22);
+                    let bandBottom = Math.min(ocrH, c.y0 + estRowH * 0.84);
                     if (headerIdx > 0) {
                         const prevY = allRowHeaders[headerIdx - 1].y0;
-                        bandTop = Math.max(bandTop, (prevY + c.y0) / 2 + 2);
+                        bandTop = Math.max(bandTop, prevY + estRowH * 0.78);
                     }
                     if (headerIdx !== -1 && headerIdx < allRowHeaders.length - 1) {
                         const nextY = allRowHeaders[headerIdx + 1].y0;
-                        bandBottom = Math.min(bandBottom, (c.y0 + nextY) / 2 - 2);
+                        bandBottom = Math.min(bandBottom, nextY - estRowH * 0.16);
+                    }
+                    if (bandBottom <= bandTop + 10) {
+                        bandBottom = Math.min(ocrH, c.y1 + estRowH * 0.72);
                     }
 
                     const rowWords = words
@@ -2090,15 +2159,15 @@
                         .sort((a, b) => a.bbox.x0 - b.bbox.x0);
 
                     const rowFullText = rowWords.map(w => w.text).join(' ');
-                    const hasNxtBadge = /NXT/i.test(rowFullText);
+                    const hasNxtBadge = /NXT|거래가능/i.test(rowFullText);
 
-                    // 2) 현재가·체결가 열 탐색 (x중심 34% ~ 62%, 종목명 중심 Y좌표와 가장 가까운 숫자 우선)
+                    // 2) 현재가·체결가 열 탐색 (x중심 35% ~ 60%)
                     let price = undefined;
                     let priceWord = null;
                     const priceCandidates = rowWords
                         .filter(w => {
                             const wcx = (w.bbox.x0 + w.bbox.x1) / 2;
-                            if (wcx < ocrW * 0.34 || wcx > ocrW * 0.62) return false;
+                            if (wcx < ocrW * 0.35 || wcx > ocrW * 0.60) return false;
                             const cleaned = w.text.replace(/[^\d,]/g, '');
                             return /^\d{1,3}(?:,\d{3})+$|^\d{3,7}$/.test(cleaned);
                         })
@@ -2117,13 +2186,17 @@
                         }
                     }
 
-                    // 3) 등락률(%) 열 탐색 (x중심 54% ~ 85%, 소수점 콤마 오인식 포함)
+                    // 3) 등락률(%) 열 탐색 (x중심 55% ~ 82%, 상단 65% 영역 우선)
                     let rate = undefined;
                     let rateWord = null;
+                    const upperCutY = bandTop + (bandBottom - bandTop) * 0.65;
                     const rateCandidates = rowWords
                         .filter(w => {
                             const wcx = (w.bbox.x0 + w.bbox.x1) / 2;
-                            return wcx >= ocrW * 0.54 && wcx <= ocrW * 0.85 && /[+-]?\d+[.,]\d+/.test(w.text);
+                            const wcy = (w.bbox.y0 + w.bbox.y1) / 2;
+                            if (wcx < ocrW * 0.55 || wcx > ocrW * 0.82) return false;
+                            if (wcy > upperCutY && !w.text.includes('%')) return false;
+                            return /[+-]?\d+[.,]\d{1,2}/.test(w.text) || (/^[+-]?\d{3,4}%$/.test(w.text.trim()));
                         })
                         .sort((a, b) => {
                             const da = Math.abs(((a.bbox.y0 + a.bbox.y1) / 2) - c.cy);
@@ -2132,20 +2205,41 @@
                         });
                     if (rateCandidates.length > 0) {
                         rateWord = rateCandidates.find(w => w.text.includes('%')) || rateCandidates[0];
-                        const m = rateWord.text.match(/([+-]?\d+[.,]\d+)/);
-                        if (m) rate = parseFloat(m[1].replace(',', '.'));
+                        const m = rateWord.text.match(/([+-]?\d+[.,]\d{1,2})/);
+                        if (m) {
+                            rate = parseFloat(m[1].replace(',', '.'));
+                        } else {
+                            const noDot = rateWord.text.trim().match(/^([+-]?\d{3,4})%$/);
+                            if (noDot) rate = parseInt(noDot[1], 10) / 100;
+                        }
                     }
 
-                    // 4) 원본 픽셀 색상(빨강/파랑/검정)으로 부호 및 보합(0%) 정밀 보정
+                    // 3-1) 전체 표 pass에서 등락(%)가 누락된 행은 해당 셀만 잘라서 정밀 재판독
+                    if (rate === undefined) {
+                        rate = await ocrSingleRateCell(ocrCanvas, {
+                            x0: ocrW * 0.57,
+                            y0: bandTop,
+                            x1: ocrW * 0.78,
+                            y1: upperCutY
+                        });
+                    }
+
+                    // 4) 원본 픽셀 색상(등락 셀 전체의 ▲/▼ + 숫자 색상)으로 부호 및 보합(0%) 정밀 보정
+                    const cellColor = detectWordColorOnCanvas(
+                        origCtx,
+                        origCanvas,
+                        { x0: ocrW * 0.56, y0: Math.max(0, bandTop), x1: ocrW * 0.78, y1: Math.min(ocrH, bandBottom) },
+                        scale
+                    );
                     const rateColor = rateWord ? detectWordColorOnCanvas(origCtx, origCanvas, rateWord.bbox, scale) : 'neutral';
                     const priceColor = priceWord ? detectWordColorOnCanvas(origCtx, origCanvas, priceWord.bbox, scale) : 'neutral';
-                    const effectiveColor = rateColor !== 'neutral' ? rateColor : priceColor;
+                    const effectiveColor = cellColor !== 'neutral' ? cellColor : (rateColor !== 'neutral' ? rateColor : priceColor);
 
                     if (typeof rate === 'number' && !isNaN(rate)) {
                         if (effectiveColor === 'blue') rate = -Math.abs(rate);
                         else if (effectiveColor === 'red') rate = Math.abs(rate);
                         else if (rateWord && rateWord.text.includes('-')) rate = -Math.abs(rate);
-                    } else if (isCloseMode && price !== undefined && priceColor === 'neutral') {
+                    } else if (isCloseMode && price !== undefined && effectiveColor === 'neutral') {
                         // 15:30 마감 화면에서 등락 칸이 비어 있고 검정색 가격이면 보합(0.00%)
                         rate = 0;
                     }
@@ -2153,27 +2247,28 @@
                     if (price !== undefined || rate !== undefined) {
                         parsedList.push({ pick: p, price, rate, hasNxtBadge });
                     }
-                });
+                }
             }
 
             // 보조 폴백: 좌표 매칭 실패 시 텍스트 라인 기반 스캔
-            if (parsedList.length === 0 && data.text) {
+            if (parsedList.length === 0 && data && data.text) {
                 const lines = data.text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
                 dayPicks.forEach(p => {
                     const idx = lines.findIndex(line => fuzzyStockMatch(line, p.name));
                     if (idx !== -1) {
-                        const chunk = lines.slice(idx, idx + 3).join(' ');
-                        const pctMatch = chunk.match(/([+-]?\d+[.,]\d+)\s*%/);
+                        const chunk = lines.slice(idx, idx + 5).join(' ');
+                        const pctMatch = chunk.match(/([+-]?\d+[.,]\d{1,2})\s*%/);
                         if (pctMatch) {
                             const rate = parseFloat(pctMatch[1].replace(',', '.'));
                             if (!isNaN(rate)) {
-                                parsedList.push({ pick: p, price: undefined, rate, hasNxtBadge: /NXT/i.test(chunk) });
+                                parsedList.push({ pick: p, price: undefined, rate, hasNxtBadge: /NXT|거래가능/i.test(chunk) });
                             }
                         }
                     }
                 });
             }
 
+            parsedList.detectedHeaderNames = detectedHeaderNames;
             return parsedList;
         }
 
@@ -2309,6 +2404,11 @@
             try {
                 const picks = getPicks();
                 const dayPicks = picks.filter(p => p.date === activeDateStr);
+                if (dayPicks.length === 0) {
+                    statusEl.textContent = '⚠️ 오늘 담은 종목이 없습니다. 먼저 2️⃣ 담기 탭에서 종목을 추가해주세요.';
+                    event.target.value = '';
+                    return;
+                }
                 const parsedList = await parseInterestTableFromImage(file, dayPicks, false);
                 const updatedSummaries = [];
 
@@ -2328,9 +2428,16 @@
                 });
 
                 savePicks(picks);
-                const detailText = updatedSummaries.length > 0 ? `: ${updatedSummaries.join(', ')}` : '';
+                let detailText = '';
+                if (updatedSummaries.length > 0) {
+                    detailText = `: ${updatedSummaries.join(', ')}`;
+                } else if (parsedList.detectedHeaderNames && parsedList.detectedHeaderNames.length > 0) {
+                    detailText = ` (캡처 인식 종목: ${parsedList.detectedHeaderNames.slice(0, 6).join(', ')} — 오늘 담은 종목과 일치하는 행이 없습니다)`;
+                } else {
+                    detailText = ' (표에서 일치하는 종목 행을 찾지 못했습니다)';
+                }
                 statusEl.textContent = `✅ ${marketType} 캡처 반영 (${updatedSummaries.length}/${dayPicks.length}종목)${detailText}`;
-                showToast(`${marketType} 등락률 ${updatedSummaries.length}종목 반영 완료!`, '📸');
+                showToast(`${marketType} 등락률 ${updatedSummaries.length}종목 반영 완료!`, updatedSummaries.length > 0 ? '📸' : '⚠️');
             } catch (err) {
                 console.error(err);
                 statusEl.textContent = '⚠️ 이미지 인식 중 오류가 발생했습니다.';
