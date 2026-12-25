@@ -456,68 +456,6 @@
             SCANS: 'morning_alpha_scans_v1'
         };
 
-        // 기존 기기 백업 데이터 (localStorage가 비어있는 새 환경에서도 즉시 조회되도록 기본 내장)
-        const DEFAULT_SEED_DATA = {
-            checks: {
-                "20261215": { "step_us": true, "step_report": true, "step_pre": true },
-                "20261216": { "step_us": true, "step_report": true, "step_pre": true },
-                "20261217": { "step_us": true, "step_report": true, "step_pre": true }
-            },
-            picks: [
-                {"id":1797461401486,"date":"20261217","name":"한선엔지니어링","reason":"🔁 전일강세(3일차주의)","result":"pending","marketType":"KRX","krxRate":2.33,"preRate":2.33},
-                {"id":1797461399872,"date":"20261217","name":"HL만도","reason":"🔁 전일강세(3일차주의)","result":"pending","marketType":"KRX","krxRate":1.98,"preRate":1.98},
-                {"id":1797461407290,"date":"20261217","name":"ISC","reason":"🔁 전일강세(T+1)","result":"pending","marketType":"NXT","nxtRate":3.67,"krxRate":3.41,"preRate":3.41},
-                {"id":1797461405187,"date":"20261217","name":"한화오션","reason":"🔁 전일강세(T+1)","result":"pending","marketType":"NXT","nxtRate":2.90,"krxRate":2.89,"preRate":2.89},
-                {"id":1797461250915,"date":"20261217","name":"한미반도체","reason":"🌎 반도체 강세 짝꿍","result":"pending","marketType":"NXT","nxtRate":3.33,"krxRate":3.50,"preRate":3.50},
-                {"id":1797461249451,"date":"20261217","name":"SK하이닉스","reason":"🌎 반도체 강세 짝꿍","result":"pending","marketType":"NXT","nxtRate":5.36,"krxRate":7.82,"preRate":7.82},
-                {"id":1797461251494,"date":"20261217","name":"삼성전자","reason":"🌎 반도체 강세 짝꿍","result":"pending","marketType":"NXT","nxtRate":4.08,"krxRate":3.51,"preRate":3.51},
-                {"id":1797378197357,"date":"20261216","name":"한화오션","reason":"📑 리포트(수주)","result":"win","marketType":"NXT","nxtRate":-1.96,"preRate":-1.76,"krxRate":-1.76,"closePrice":51800,"closeRate":1.57,"afterPrice":52200,"afterRate":2.35,"afterStatus":"hold"},
-                {"id":1797378197730,"date":"20261216","name":"MH머트리얼즈","reason":"🏢 IR리포트(로봇)","result":"loss","marketType":"KRX","closePrice":5080,"closeRate":-6.45},
-                {"id":1797378196293,"date":"20261216","name":"ISC","reason":"📑 리포트(수혜)","result":"win","marketType":"NXT","krxRate":-3.12,"preRate":-3.12,"closePrice":114300,"closeRate":2.05,"afterPrice":114900,"afterStatus":"hold"},
-                {"id":1797375927778,"date":"20261216","name":"안랩","reason":"📰 해외시황 뉴스","result":"loss","marketType":"KRX","closePrice":245000,"closeRate":-10.91},
-                {"id":1797375924745,"date":"20261216","name":"삼성전자","reason":"📰 해외시황 뉴스","result":"win","marketType":"NXT","closePrice":174000,"closeRate":1.34,"afterPrice":174300,"afterStatus":"hold"},
-                {"id":1797348567037,"date":"20261216","name":"롯데이노베이트","reason":"🔁 전일강세(3일차주의)","result":"loss","marketType":"NXT","nxtRate":-1.24,"preRate":0.49,"krxRate":0.49,"closePrice":18870,"closeRate":-6.12,"afterRate":-5.87,"afterStatus":"fade"},
-                {"id":1797348570187,"date":"20261216","name":"선익시스템","reason":"🔁 전일강세(3일차주의)","result":"loss","marketType":"NXT","nxtRate":-1.05,"preRate":-1.57,"krxRate":-1.57,"closePrice":75600,"closeRate":-0.53,"afterPrice":75500},
-                {"id":1797348562218,"date":"20261216","name":"도우인시스","reason":"🔁 전일강세(3일차주의)","result":"loss","marketType":"NXT","nxtRate":-1.05,"preRate":-1.57,"krxRate":-1.57,"closePrice":17220,"closeRate":-1.77,"afterRate":-1.54,"afterStatus":"hold"},
-                {"id":1797348570128,"date":"20261216","name":"LS에코에너지","reason":"🔁 전일강세(T+1)","result":"flat","marketType":"NXT","closePrice":40900,"closeRate":0},
-                {"id":1797348568479,"date":"20261216","name":"씨피시스템","reason":"🔁 전일강세(T+1)","result":"loss","marketType":"NXT","nxtRate":-2.08,"preRate":-4.16,"krxRate":-4.16,"closePrice":3095,"closeRate":-0.64,"afterPrice":3110,"afterRate":-0.48,"afterStatus":"hold"},
-                {"id":1797348564337,"date":"20261216","name":"HL만도","reason":"🔁 전일강세(T+1)","result":"win","marketType":"KRX","closePrice":40250,"closeRate":0.75},
-                {"id":1797348561156,"date":"20261216","name":"제닉","reason":"🔁 전일강세(3일차주의)","result":"loss","marketType":"KRX","closePrice":16760,"closeRate":-3.4,"afterPrice":16710,"afterRate":-3.69,"afterStatus":"fade"},
-                {"id":1797348564580,"date":"20261216","name":"한선엔지니어링","reason":"🔁 전일강세(T+1)","result":"win","marketType":"KRX","krxRate":-0.17,"preRate":-0.17,"closePrice":11690,"closeRate":0.09,"afterPrice":11670,"afterRate":-0.09,"afterStatus":"hold"},
-                {"id":1797296405179,"date":"20261215","name":"NAVER","reason":"📑 리포트(성장)","result":"loss"},
-                {"id":1797296404010,"date":"20261215","name":"한선엔지니어링","reason":"📑 리포트(성장)","result":"win"},
-                {"id":1797296124998,"date":"20261215","name":"제닉","reason":"📑 리포트(성장)","result":"win"},
-                {"id":1797292726276,"date":"20261215","name":"HL만도","reason":"🔥 美테마(자동차 및 부품) ➔ 완성차·전장부품","result":"win"},
-                {"id":1797292726275,"date":"20261215","name":"기아","reason":"🔥 美테마(자동차 및 부품) ➔ 완성차·전장부품","result":"loss"},
-                {"id":1797292726274,"date":"20261215","name":"현대차","reason":"🔥 美테마(자동차 및 부품) ➔ 완성차·전장부품","result":"loss"},
-                {"id":1797288925779,"date":"20261215","name":"씨피시스템","reason":"📑 리포트(성장)","result":"win","marketType":"KRX","krxRate":-2.07,"preRate":-2.07},
-                {"id":1797288925369,"date":"20261215","name":"덕양에너젠","reason":"📑 리포트(반등)","result":"flat","marketType":"KRX"},
-                {"id":1797288924345,"date":"20261215","name":"LS에코에너지","reason":"📑 리포트(성장)","result":"win"},
-                {"id":1797288923852,"date":"20261215","name":"피앤에스로보틱스","reason":"📑 리포트(성장)","result":"loss","marketType":"KRX","krxRate":-1.39,"preRate":-1.39},
-                {"id":1797288922498,"date":"20261215","name":"도우인시스","reason":"📑 리포트(성장)","result":"win","marketType":"NXT","nxtRate":-0.29,"preRate":-1.1,"krxRate":-1.1},
-                {"id":1797288922130,"date":"20261215","name":"선익시스템","reason":"📑 리포트(성장)","result":"win","marketType":"KRX","krxRate":-1.1,"preRate":-1.1},
-                {"id":1797288897182,"date":"20261215","name":"SJG세종","reason":"📑 리포트(확대)","result":"flat"},
-                {"id":1797288896697,"date":"20261215","name":"쓰리에이로직스","reason":"📑 리포트(성장)","result":"loss","marketType":"KRX","krxRate":2.03,"preRate":2.03},
-                {"id":1797288896256,"date":"20261215","name":"롯데이노베이트","reason":"📑 리포트(성장)","result":"win","marketType":"NXT","nxtRate":0.96,"preRate":2.03,"krxRate":2.03},
-                {"id":1797207711821,"date":"20261214","name":"제닉","reason":"📑 리포트(성장)","result":"win"},
-                {"id":1797207711037,"date":"20261214","name":"도우인시스","reason":"📑 리포트(성장)","result":"win"},
-                {"id":1797207710229,"date":"20261214","name":"선익시스템","reason":"📑 리포트(성장)","result":"win"},
-                {"id":1797207709073,"date":"20261214","name":"SJG세종","reason":"📑 리포트(확대)","result":"win"},
-                {"id":1797207708668,"date":"20261214","name":"쓰리에이로직스","reason":"📑 리포트(성장)","result":"win"},
-                {"id":1797207708198,"date":"20261214","name":"롯데이노베이트","reason":"📑 리포트(성장)","result":"win"},
-                {"id":1796949000884,"date":"20261211","name":"우진아이엔에스","reason":"📑 리포트(확대)","result":"loss","marketType":"KRX"},
-                {"id":1796949000381,"date":"20261211","name":"화천기공","reason":"📑 리포트(확대)","result":"loss","marketType":"KRX"},
-                {"id":1796948999063,"date":"20261211","name":"포스뱅크","reason":"📑 리포트(확대)","result":"loss","marketType":"KRX"},
-                {"id":1796948998550,"date":"20261211","name":"노루홀딩스","reason":"📑 리포트(확대)","result":"loss","marketType":"NXT"},
-                {"id":1796948998033,"date":"20261211","name":"일양약품","reason":"📑 리포트(확대)","result":"loss","marketType":"KRX"},
-                {"id":1796948997573,"date":"20261211","name":"LS에코에너지","reason":"📑 리포트(성장)","result":"loss","marketType":"NXT"},
-                {"id":1796948997059,"date":"20261211","name":"피앤에스로보틱스","reason":"📑 리포트(성장)","result":"loss","marketType":"KRX"}
-            ],
-            memos: {
-                "20261211": "** 핵심 교훈 2가지! **\n1) 지수 급락일(필라델피아 반도체 -4% 이상)에는 반도체 짝꿍 매매 금지: 아무리 After가 +0.5% 올라도 정규장이 폭락했으면 시초가 갭하락을 피할 수 없다.\n2) 예상체결가가 전부 마이너스면 '현금 보유'가 최고 수익: 12개 모두 마이너스 출발한 날은 억지로 종목을 고르지 않고 쉬는 날이다. ",
-                "20261216": "1. 장전 마이너스여도 본장 양전 + 애프터 추가 상승(한화오션, ISC, 삼성전자)이 진짜 강세주다.\n2. T+1 이월은 1일차 상승주(HL만도) 중심, 2일 연속 오른 3일차 종목은 차익실현 주의.\n3. 증권사 리포트(IBK·유안타) > 한국IR협의회 / 실적·밸류 뉴스(삼성전자) > 인물·테마 뉴스(안랩 -10.9%)."
-            }
-        };
 
         // 기기에 저장된 모든 레거시/버전별 morning_alpha_* 키를 탐색해 v1으로 안전하게 통합
         function migrateLegacyStorageIfNeeded() {
@@ -547,9 +485,6 @@
                     } catch (e) {}
                 });
 
-                if (currentPicks.length === 0) {
-                    DEFAULT_SEED_DATA.picks.forEach(item => currentPicks.push(item));
-                }
                 localStorage.setItem(STORAGE_KEYS.PICKS, JSON.stringify(currentPicks));
 
                 // 2) Checks 통합
@@ -565,9 +500,6 @@
                         }
                     } catch (e) {}
                 });
-                if (Object.keys(currentChecks).length === 0) {
-                    Object.assign(currentChecks, DEFAULT_SEED_DATA.checks);
-                }
                 localStorage.setItem(STORAGE_KEYS.CHECKS, JSON.stringify(currentChecks));
 
                 // 3) Memos 통합
@@ -583,9 +515,6 @@
                         }
                     } catch (e) {}
                 });
-                if (Object.keys(currentMemos).length === 0) {
-                    Object.assign(currentMemos, DEFAULT_SEED_DATA.memos);
-                }
                 localStorage.setItem(STORAGE_KEYS.MEMOS, JSON.stringify(currentMemos));
 
                 // 4) Scans 통합
